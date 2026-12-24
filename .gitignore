@@ -1,0 +1,23 @@
+/Library/
+/Temp/
+/Obj/
+/Build/
+/Builds/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+*.csproj
+*.sln
+*.slnx
+.vs/
+.vscode/
+.DS_Store
+# 키와 서명 파일은 올리지 않는다
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+.env*
+# PC에서 내려받는 파일
+/update.bat

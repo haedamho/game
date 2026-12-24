@@ -1,0 +1,4 @@
+[submodule "Assets/Art"]
+	path = Assets/Art
+	url = ../assets
+	branch = main
