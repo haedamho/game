@@ -25,7 +25,7 @@ namespace Haedamho
 
         void OnLog(string msg, string stack, LogType type)
         {
-            if (type == LogType.Log) return;
+            if (type == LogType.Log || stack.Contains("UnityEditor.Search")) return;
             string k = type + ": " + msg + "\n    " + stack.Split('\n')[0]; int n; logs.TryGetValue(k, out n); logs[k] = n + 1;
         }
 
@@ -78,9 +78,9 @@ namespace Haedamho
 
             // 속도
             s.Begin(SeaOptions.For(1, 1, 1, 100)); GameMain.Me.View.Snap(); Application.targetFrameRate = -1; bool low = GameMain.Me.View.Low;
-            foreach (bool l in new[] { false, true })
+            foreach (bool l in new[] { false, true, false, true })
             {
-                GameMain.Me.View.Low = l; yield return new WaitForSecondsRealtime(1); int f0 = Time.frameCount; float t0 = Time.realtimeSinceStartup; yield return new WaitForSecondsRealtime(4);
+                GameMain.Me.View.Low = l; yield return new WaitForSecondsRealtime(3); int f0 = Time.frameCount; float t0 = Time.realtimeSinceStartup; yield return new WaitForSecondsRealtime(4);
                 Line("PC 속도(화질 " + (l ? "가볍게" : "높게") + "): 초당 " + ((Time.frameCount - f0) / (Time.realtimeSinceStartup - t0)).ToString("0") + "장");
             }
             GameMain.Me.View.Low = low; Application.targetFrameRate = 60;

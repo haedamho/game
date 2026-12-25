@@ -17,7 +17,7 @@ Shader "Haedam/Fx"
             #ifdef UNITY_COLORSPACE_GAMMA
             #define BEAM_POW 1.0
             #else
-            #define BEAM_POW 1.7
+            #define BEAM_POW 1.4
             #endif
             float4 _Color; float _Kind, _K;
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; };

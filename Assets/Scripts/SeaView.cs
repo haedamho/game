@@ -9,6 +9,7 @@ namespace Haedamho
     public class SeaView : MonoBehaviour
     {
         const int DropMax = 700, RainMax = 500;
+        const float DropHalf = .0065f;
 
         public Camera cam;
         SeaSim s;
@@ -173,6 +174,9 @@ namespace Haedamho
                 float u = i / (linePts.Length - 1f); linePts[i] = Vector3.Lerp(tip, end, u); linePts[i].y -= Mathf.Sin(u * Mathf.PI) * sag;
             }
             line.SetPositions(linePts);
+            // 가까워도 굵어지지 않게, 화면에서 늘 가는 줄로
+            Vector3 cp = cam.transform.position; float px = 2 * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) / 844f * 1.2f;
+            line.startWidth = px * Mathf.Max(.3f, Vector3.Distance(cp, tip)); line.endWidth = px * Mathf.Max(.3f, Vector3.Distance(cp, end));
         }
 
         void DrawWaterMarks(float t)
@@ -233,7 +237,7 @@ namespace Haedamho
                     drops.Add(new Drop { p = U(b.x + Mathf.Cos(a) * .1f, b.y, b.z + Mathf.Sin(a) * .1f), v = new Vector3(Mathf.Cos(a) * r * b.speed * .5f, b.speed * (.5f + Random.value * .7f), Mathf.Sin(a) * r * b.speed * .5f), life = 1 });
                 }
             s.bursts.Clear();
-            Vector3 right = cam.transform.right * .022f, up = cam.transform.up * .022f;
+            Vector3 right = cam.transform.right * DropHalf, up = cam.transform.up * DropHalf;
             for (int i = drops.Count - 1; i >= 0; i--)
             {
                 var d = drops[i]; d.v.y -= 6.5f * dt; d.p += d.v * dt; d.life -= dt * .8f;
