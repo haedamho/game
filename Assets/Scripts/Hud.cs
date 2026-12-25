@@ -32,6 +32,8 @@ namespace Haedamho
             round = RoundSprite(); circle = CircleSprite(); ring = RingSprite(); arrowSprite = ArrowSprite();
 
             if (EventSystem.current == null) { var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)); es.transform.SetParent(transform, false); }
+            // 스페이스가 마지막에 누른 버튼까지 같이 누르지 않게
+            if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = false;
             var cv = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); cv.transform.SetParent(transform, false);
             var canvas = cv.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var sc = cv.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(390, 760); sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
