@@ -63,11 +63,10 @@ namespace Haedamho
             var au = new GameObject("소리"); au.transform.SetParent(transform, false); au.AddComponent<Sfx>(); sound = new SeaSound(sim);
             hud = new GameObject("바다 글자").AddComponent<Hud>(); hud.transform.SetParent(transform, false); hud.Build(sim, rules);
             hud.press = delegate { sim.Press(); }; hud.release = delegate { sim.Release(); }; hud.home = delegate { sim.ToggleReturn(); }; hud.enter = delegate { sim.Enter(); };
-            hud.next = delegate { sim.Next(); }; hud.auto = delegate { auto = !auto; }; hud.dex = delegate { sim.Release(); ui.OpenDex(); };
+            hud.next = delegate { sim.Next(); }; hud.auto = delegate { auto = !auto; }; hud.menu = delegate { sim.Release(); ui.OpenMenu(); };
             hud.homeAfter = delegate { sim.Next(); if (!sim.returning) sim.ToggleReturn(); };
             hud.register = delegate { if (sim.current != null && rules.Register(sim.current.n, sim.current) == 0) { hud.registered = true; Sfx.Play("stamp", .8f); Save(); } };
             hud.sunkOk = delegate { ui.Fade(delegate { ToTown(""); }); };
-            hud.quality = delegate { sim.Release(); ui.OpenSet(); };
             Action swap = delegate { picked = true; view.Low = !view.Low; PlayerPrefs.SetInt("low", view.Low ? 1 : 0); PlayerPrefs.Save(); };
 
             ui = new GameObject("마을 글자").AddComponent<TownUi>(); ui.transform.SetParent(transform, false); ui.Build(rules, town);

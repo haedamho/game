@@ -30,7 +30,7 @@ namespace Haedamho
 
         float by, rx, rz, close, camYaw, rodX = -.72f, gateK = .45f;
         Vector3 camPos, camLook;
-        int fishModel = -1;
+        int fishModel = -1; float fishUp;
         bool low;
 
         static readonly int IdTime = Shader.PropertyToID("_HTime"), IdStorm = Shader.PropertyToID("_HStorm"), IdAmp = Shader.PropertyToID("_HAmp"),
@@ -291,13 +291,15 @@ namespace Haedamho
             if (on && fishModel != s.current.n)
             {
                 if (fish != null) Destroy(fish.gameObject);
-                fishModel = s.current.n; fish = Models.Make("fish" + fishModel.ToString("00"), transform).transform; fish.localScale = Vector3.one * .64f;
+                fishModel = s.current.n; fish = Models.Make("fish" + fishModel.ToString("00"), transform).transform;
+                // 개복치처럼 키가 큰 것은 줄이고 조금 올려서 주인공을 가리지 않게 한다
+                var mf = fish.GetComponent<MeshFilter>(); float tall = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size.y : 1, size = Mathf.Min(.64f, 1.2f / Mathf.Max(.1f, tall)); fish.localScale = Vector3.one * size; fishUp = size < .64f ? .08f : 0;
             }
             if (fish == null) return;
             fish.gameObject.SetActive(on);
             if (!on) return;
             float k = Mathf.Min(1, s.tm * 1.6f);
-            fish.position = cam.transform.TransformPoint(new Vector3(-.06f, .92f - .5f * (1 - k), 3.4f));
+            fish.position = cam.transform.TransformPoint(new Vector3(-.06f, .92f + fishUp - .5f * (1 - k), 3.4f));
             fish.rotation = cam.transform.rotation * RotXYZ(0, .30f + Mathf.Sin(s.tm * .8f) * .12f, 0) * RotXYZ(0, 0, .10f);
         }
 

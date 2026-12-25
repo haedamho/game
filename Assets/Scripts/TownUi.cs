@@ -29,17 +29,17 @@ namespace Haedamho
         public bool tut;                     // 튜토리얼 중
         public int Tab { get { return tab; } }
         public bool TownReady { get { return place == "town" && view.AlmostThere; } }
-        /// 도감, 의뢰, 설정, 알림 창이 떠 있는지
-        public bool Covered { get { return dexG.activeSelf || questG.activeSelf || setG.activeSelf || cardG.activeSelf; } }
+        /// 도감, 의뢰, 설정, 메뉴, 알림 창이 떠 있는지
+        public bool Covered { get { return dexG.activeSelf || questG.activeSelf || setG.activeSelf || cardG.activeSelf || menuG.activeSelf; } }
         public Action<string> go;            // 마을 안에서 자리를 옮긴다
         public Action dexClosed;
         public string place = "town";
-        public bool DexOpen { get { return dexG != null && (dexG.activeSelf || setG.activeSelf); } }
+        public bool DexOpen { get { return dexG != null && (dexG.activeSelf || setG.activeSelf || menuG.activeSelf); } }
         public bool Busy { get { return forging; } }
 
         GameRules g; TownView view;
         RectTransform sheet, content, foot, tabs;
-        ScrollRect scroll; GameObject bar, hits, dragG, dexG, questG, cardG, bubble, toastG, questB, dot, closeB, resultG, dexBtn, setG, setBtn;
+        ScrollRect scroll; GameObject bar, hits, dragG, dexG, questG, cardG, bubble, toastG, questB, dot, closeB, resultG, menuBtn, setG, menuG;
         Text lvT, goldT, titleT, bubbleT, toastT, questT, chevT, resT, resS; RectTransform xpBar; Image resI;
         readonly Dictionary<string, RectTransform> hit = new Dictionary<string, RectTransform>();
         int tab, dexGrade = 1, eventSec = -1; bool shut, forging, dirty = true, busyTap; float bubT, toastLeft, sheetY, resLeft, soldAt = -9; string bubWait; int bubPose; float y; Canvas cv; QuestItem warnQ; Image veil; float veilA; bool veilOn; Action veilGo;
@@ -68,8 +68,7 @@ namespace Haedamho
             bar = Box("위", root, 0, 0, 1, 1).gameObject; Fill((RectTransform)bar.transform);
             var lv = Panel("레벨", bar.transform, new Vector2(0, 1), 16, -12, 90, 44, Dark); lvT = Label(lv, "", 15, Color.white, TextAnchor.MiddleLeft, 14, 16, 70, 22); var xb = Panel("경험치", lv, Vector2.zero, 14, 9, 62, 5, new Color(1, 1, 1, .3f), 2.5f); xpBar = Panel("찬 만큼", xb, Vector2.zero, 0, 0, 5, 5, Gold, 2.5f);
             var gd = Panel("골드", bar.transform, new Vector2(0, 1), 112, -12, 118, 44, Dark); Round("동전", gd, new Vector2(0, .5f), 13, 0, 15, Gold); goldT = Label(gd, "", 15, Color.white, TextAnchor.MiddleLeft, 35, 0, 80, 44);
-            dexBtn = Button("도감", bar.transform, new Vector2(1, 1), -16, -12, 62, 44, Cream, Ink, 14, delegate { OpenDex(); }).transform.parent.gameObject;
-            setBtn = Button("설정", bar.transform, new Vector2(1, 1), -16, -64, 62, 44, Cream, Ink, 14, delegate { OpenSet(); }).transform.parent.gameObject;
+            menuBtn = MenuButton(bar.transform, new Vector2(1, 1), -16, -12, 52, 44, Cream, Ink, delegate { OpenMenu(); });
             closeB = Mark("close", Button("X", bar.transform, new Vector2(1, 1), -16, -12, 44, 44, Cream, Ink, 18, delegate { Open("town"); })).transform.parent.gameObject;
             questT = Button("의뢰", bar.transform, new Vector2(0, 1), 16, -64, 122, 44, Cream, Ink, 14, delegate { OpenQuest(); }); questB = questT.transform.parent.gameObject; dot = Round("받을 보상", questB.transform, new Vector2(1, 1), 4, 4, 14, Red).gameObject;
             bubble = Panel("말풍선", root, new Vector2(0, 1), 14, -70, 214, 60, Color.white, 16).gameObject; bubbleT = Label(bubble.transform, "", 14, Ink, TextAnchor.MiddleLeft, 14, 0, 188, 60); bubbleT.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -83,7 +82,7 @@ namespace Haedamho
             foot = Box("아래", sheet, 0, 0, 1, 1);
 
             var rs = Panel("강화 결과", root, new Vector2(.5f, 0), 0, 210, 300, 92, Gold, 20); resultG = rs.gameObject; resI = rs.GetComponent<Image>(); resT = Label(rs, "", 25, OnGold, TextAnchor.MiddleCenter, 0, 40, 300, 38); resS = Label(rs, "", 14, OnGold, TextAnchor.MiddleCenter, 0, 14, 300, 22);
-            dexG = Full("도감 창"); questG = Full("의뢰 창"); setG = Full("설정 창"); setG.SetActive(false); cardG = Full("알림 창"); cardG.GetComponent<Image>().color = new Color(.03f, .08f, .11f, .72f);
+            dexG = Full("도감 창"); questG = Full("의뢰 창"); setG = Full("설정 창"); setG.SetActive(false); menuG = Full("메뉴 바탕"); menuG.GetComponent<Image>().color = new Color(.03f, .08f, .11f, .45f); menuG.AddComponent<Button>().onClick.AddListener(delegate { Sfx.Play("tap", .7f); menuG.SetActive(false); }); menuG.SetActive(false); cardG = Full("알림 창"); cardG.GetComponent<Image>().color = new Color(.03f, .08f, .11f, .72f);
             var ts = Panel("알림", root.parent, new Vector2(.5f, 1), 0, -150, 330, 42, new Color32(7, 20, 28, 244)); toastG = ts.gameObject; toastT = Label(ts, "", 14, Color.white, TextAnchor.MiddleCenter, 0, 0, 330, 42);
             veil = Full("가림막").GetComponent<Image>(); veil.color = new Color(.02f, .07f, .10f, 0); veil.gameObject.SetActive(false);
             dexG.SetActive(false); questG.SetActive(false); cardG.SetActive(false); resultG.SetActive(false); toastG.SetActive(false); bubble.SetActive(false);
@@ -92,7 +91,7 @@ namespace Haedamho
         GameObject Full(string n) { var r = Panel(n, root.parent, Vector2.zero, 0, 0, 10, 10, Cream, 1); Fill(r); r.GetComponent<Image>().sprite = null; r.GetComponent<Image>().raycastTarget = true; return r.gameObject; }
 
         // ---------- 오가기 ----------
-        public void Show(bool on) { root.gameObject.SetActive(on); if (!on) { bubWait = null; toastLeft = 0; toastG.SetActive(false); setG.SetActive(false); questG.SetActive(false); cardG.SetActive(false); dexG.SetActive(false); view.pressed = false; bubble.SetActive(false); bubT = 0; } }
+        public void Show(bool on) { root.gameObject.SetActive(on); if (!on) { bubWait = null; toastLeft = 0; toastG.SetActive(false); setG.SetActive(false); menuG.SetActive(false); questG.SetActive(false); cardG.SetActive(false); dexG.SetActive(false); view.pressed = false; bubble.SetActive(false); bubT = 0; } }
 
         public void Open(string where)
         {
@@ -139,14 +138,14 @@ namespace Haedamho
             if (g.notice != "") { Toast(g.notice, 2.6f); g.notice = ""; }
         }
         /// 뒤로 가기. 처리했으면 참
-        public bool Back() { if (forging || veilGo != null) return true; if (dexG.activeSelf) { CloseDex(); return true; } if (setG.activeSelf) { setG.SetActive(false); return true; } if (cardG.activeSelf) { cardG.SetActive(false); return true; } if (questG.activeSelf) { questG.SetActive(false); return true; } if (root.gameObject.activeSelf && place != "town") { Open("town"); return true; } return false; }
+        public bool Back() { if (forging || veilGo != null) return true; if (dexG.activeSelf) { CloseDex(); return true; } if (setG.activeSelf) { setG.SetActive(false); return true; } if (menuG.activeSelf) { menuG.SetActive(false); return true; } if (cardG.activeSelf) { cardG.SetActive(false); return true; } if (questG.activeSelf) { questG.SetActive(false); return true; } if (root.gameObject.activeSelf && place != "town") { Open("town"); return true; } return false; }
 
         // ---------- 매 프레임 ----------
         public void Tick(float dt)
         {
-            FitSafe(); var s = g.s; bool town = place == "town", inside = !town; busyTap = setG.activeSelf || dexG.activeSelf || questG.activeSelf || cardG.activeSelf;
+            FitSafe(); var s = g.s; bool town = place == "town", inside = !town; busyTap = setG.activeSelf || menuG.activeSelf || dexG.activeSelf || questG.activeSelf || cardG.activeSelf;
             Set(lvT, "Lv." + s.lv); xpBar.sizeDelta = new Vector2(Mathf.Max(5, 62 * Mathf.Clamp01((float)(s.xp / GameRules.Need(s.lv)))), 5); Set(goldT, N(s.gold));
-            Show(closeB, inside && !forging); Show(dexBtn, !forging); ((RectTransform)dexBtn.transform).anchoredPosition = new Vector2(inside ? -68 : -16, -12); Show(questB, town); Show(setBtn, town); Show(dragG, place == "aqua"); Show(hits, town);
+            Show(closeB, inside && !forging); Show(menuBtn, !forging); ((RectTransform)menuBtn.transform).anchoredPosition = new Vector2(inside ? -68 : -16, -12); Show(questB, town); Show(dragG, place == "aqua"); Show(hits, town);
             if (town)
             {
                 Set(questT, g.HasQuests && s.q.l.Count == 3 ? "의뢰 " + s.q.l.Count(q => q.t >= q.n) + " / 3" : "의뢰 Lv.5부터"); Show(dot, g.HasQuests && g.QuestReward); float k = 1 / cv.scaleFactor;
@@ -340,15 +339,38 @@ namespace Haedamho
         public void OpenSet() { if (forging) return; setG.SetActive(true); DrawSet(); }
         void DrawSet()
         {
-            var r = Inner(setG, "설정", delegate { setG.SetActive(false); }); string[] lv = { "끄기", "작게", "보통", "크게" };
+            var r = Inner(setG, "설정", delegate { setG.SetActive(false); }); string[] lv = { "", "작게", "보통", "크게" };
             for (int j = 0; j < 2; j++)
             {
-                bool mus = j == 1; float top = 78 + j * 104; T(r, mus ? "음악" : "효과음", 16, Ink, 20, top, 200, 26); T(r, mus ? "마을에서 나와요" : "바다, 배, 낚시, 단추 소리", 12, Sub, 100, top + 1, 270, 26); int now = mus ? Sfx.Music : Sfx.Effect;
-                for (int i = 0; i < 4; i++) { int k = i; B(r, lv[i], 16 + i * 90, top + 32, 86, 46, now == i ? Ink : Soft, now == i ? Color.white : Ink, 14, delegate { if (mus) Sfx.Music = k; else { Sfx.Effect = k; Sfx.Play("coin", .8f); } DrawSet(); }); }
+                bool mus = j == 1, on = mus ? Sfx.MusicOn : Sfx.EffectOn; int now = mus ? Sfx.MusicLevel : Sfx.EffectLevel; var c = Panel(mus ? "배경음악" : "효과음", r, new Vector2(.5f, 1), 0, -72 - j * 134, 358, 124, Color.white, 16);
+                T(c, mus ? "배경음악" : "효과음", 17, Ink, 16, 10, 200, 26); T(c, mus ? "마을에서 흘러요" : "바다, 배, 낚시, 단추 소리", 12, Sub, 16, 36, 220, 20);
+                Switch(c, on, delegate { if (mus) Sfx.MusicOn = !on; else Sfx.EffectOn = !on; if (!mus && !on) Sfx.Play("coin", .8f); DrawSet(); });
+                for (int i = 1; i < 4; i++) { int k = i; bool me = on && now == i; B(c, lv[i], 12 + (i - 1) * 113, 68, 108, 44, me ? Ink : Soft, me ? Color.white : on ? Ink : OffInk, 14, delegate { if (mus) { Sfx.MusicLevel = k; Sfx.MusicOn = true; } else { Sfx.EffectLevel = k; Sfx.EffectOn = true; Sfx.Play("coin", .8f); } DrawSet(); }); }
             }
-            string q = qualityName != null ? qualityName() : ""; T(r, "화질", 16, Ink, 20, 286, 200, 26); T(r, "느리면 가볍게로 바꿔 보세요", 12, Sub, 100, 287, 270, 26);
-            for (int i = 0; i < 2; i++) { bool lo = i == 1, on = q.StartsWith("가볍게") == lo; B(r, lo ? "가볍게" : "높게", 16 + i * 180, 318, 176, 46, on ? Ink : Soft, on ? Color.white : Ink, 14, delegate { if (!on && quality != null) quality(); DrawSet(); }); }
-            int cut = q.IndexOf(' '); T(r, cut > 0 ? "지금 " + q.Substring(cut + 1) : "", 12, Sub, 20, 372, 350, 20);
+            var v = Panel("화질", r, new Vector2(.5f, 1), 0, -340, 358, 124, Color.white, 16); string q = qualityName != null ? qualityName() : ""; int cut = q.IndexOf(' ');
+            T(v, "화질", 17, Ink, 16, 10, 100, 26); T(v, "느리면 가볍게로 바꿔 보세요", 12, Sub, 16, 36, 220, 20); T(v, cut > 0 ? "지금 " + q.Substring(cut + 1) : "", 12, Sub, 222, 14, 120, 20, TextAnchor.MiddleRight);
+            for (int i = 0; i < 2; i++) { bool lo = i == 1, on = q.StartsWith("가볍게") == lo; B(v, lo ? "가볍게" : "높게", 12 + i * 169, 68, 165, 44, on ? Ink : Soft, on ? Color.white : Ink, 14, delegate { if (!on && quality != null) quality(); DrawSet(); }); }
+        }
+        // 켜고 끄는 스위치. 누르는 칸은 보이는 것보다 넓다
+        void Switch(Transform p, bool on, UnityEngine.Events.UnityAction go)
+        {
+            var b = (RectTransform)B(p, "", 232, 8, 118, 50, new Color(0, 0, 0, 0), Ink, 13, go).transform.parent; T(b, on ? "켜짐" : "꺼짐", 14, on ? Ink : OffInk, 0, 10, 50, 30, TextAnchor.MiddleRight);
+            var k = Panel("스위치", b, new Vector2(0, 1), 58, -10, 52, 30, on ? (Color)new Color32(31, 138, 91, 255) : Off, 15); Round("손잡이", k, new Vector2(0, .5f), on ? 25 : 3, 0, 24, Color.white);
+        }
+
+        // ---------- 메뉴 ----------
+        public void OpenMenu() { if (forging) return; Sfx.Play("open", .5f); menuG.SetActive(true); DrawMenu(); }
+        void DrawMenu()
+        {
+            Clear(menuG.transform); var r = Box("안쪽", menuG.transform, 0, 0, 1, 1); r.anchorMin = new Vector2(.5f, root.anchorMin.y); r.anchorMax = new Vector2(.5f, root.anchorMax.y); r.pivot = new Vector2(.5f, .5f); r.offsetMin = new Vector2(-195, 0); r.offsetMax = new Vector2(195, 0);
+            bool town = root.gameObject.activeSelf; int n = town ? 3 : 2; string[] name = town ? new[] { "도감", "오늘의 의뢰", "설정" } : new[] { "도감", "설정" }, sub = town ? new[] { g.DexCount + " / " + GameRules.DexSize, g.HasQuests ? "" : "Lv.5부터", "" } : new[] { g.DexCount + " / " + GameRules.DexSize, "" };
+            // 마을과 바다에서 메뉴 단추 바로 아래에 펼친다
+            var c = Panel("메뉴 판", r, new Vector2(1, 1), town ? -16 : -138, town ? -64 : -126, 214, n * 54 + 12, Cream, 16); c.GetComponent<Image>().raycastTarget = true;
+            for (int i = 0; i < n; i++)
+            {
+                string k = name[i]; var b = B(c, "", 6, 6 + i * 54, 202, 54, new Color(1, 1, 1, 0), Ink, 16, delegate { menuG.SetActive(false); if (k == "도감") OpenDex(); else if (k == "설정") OpenSet(); else OpenQuest(); }).transform.parent; b.name = k;
+                T(b, k, 16, Ink, 14, 0, 110, 54); if (sub[i] != "") T(b, sub[i], 13, Sub, 98, 0, 90, 54, TextAnchor.MiddleRight); if (k == "오늘의 의뢰" && g.HasQuests && g.QuestReward) Round("받을 보상", b, new Vector2(1, .5f), -16, 0, 12, Red); if (i > 0) Panel("금", b, new Vector2(.5f, 1), 0, 0, 178, 1, Line, 1);
+            }
         }
 
         // ---------- 새 낚시터 안내 ----------
@@ -363,7 +385,7 @@ namespace Haedamho
         }
 
         // 자동 점검에서 쓴다
-        public void CheckTab(int i) { tab = i; dirty = true; } public void CheckShut(bool v) { shut = v; } public void CheckHit(bool boat) { Hit(boat); } public void CheckClose() { setG.SetActive(false); questG.SetActive(false); dexG.SetActive(false); cardG.SetActive(false); }
+        public void CheckTab(int i) { tab = i; dirty = true; } public void CheckShut(bool v) { shut = v; } public void CheckHit(bool boat) { Hit(boat); } public void CheckClose() { menuG.SetActive(false); setG.SetActive(false); questG.SetActive(false); dexG.SetActive(false); cardG.SetActive(false); }
         public Transform Root { get { return root; } } public Transform DexRoot { get { return dexG.transform; } } public Transform QuestRoot { get { return questG.transform; } }
     }
 }

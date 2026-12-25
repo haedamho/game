@@ -80,6 +80,14 @@ namespace Haedamho
             return Label(r, v, size, fg, TextAnchor.MiddleCenter, 0, 0, w, h);
         }
 
+        /// 가로줄 세 개짜리 메뉴 단추
+        protected GameObject MenuButton(Transform p, Vector2 anchor, float x, float y, float w, float h, Color bg, Color fg, UnityEngine.Events.UnityAction go)
+        {
+            var g = Button("", p, anchor, x, y, w, h, bg, fg, 14, go).transform.parent.gameObject; g.name = "메뉴";
+            for (int i = -1; i < 2; i++) Panel("줄", g.transform, new Vector2(.5f, .5f), 0, i * 6.5f, 20, 2.6f, fg, 1.3f);
+            return g;
+        }
+
         static Sprite Draw(int n, Func<float, float, float> inside, Vector4 border)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; var px = new Color32[n * n];

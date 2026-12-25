@@ -10,7 +10,7 @@ namespace Haedamho
     public class Hud : UiBase
     {
         public Stick stick;
-        public Action press, release, home, enter, next, homeAfter, sunkOk, auto, quality, dex, register;
+        public Action press, release, home, enter, next, homeAfter, sunkOk, auto, menu, register;
         public string flash = ""; public float flashT;      // 잠깐 뜨는 글
         public float levelT;                                 // 레벨업 표시가 남은 시간
         public bool tut;                                     // 튜토리얼 중에는 단추를 줄인다
@@ -18,7 +18,7 @@ namespace Haedamho
         public int sunkFish, sunkXp; public bool sunkSafe;
 
         SeaSim s; GameRules g;
-        Text placeT, baitT, lvlT, cGrade, cLen, cXp, cLv, cPay, cDex, cQuest; RectTransform cBar; GameObject baitB, dexB, regB, lvl, qualB; RawImage baitP; int baitShown = -1;
+        Text placeT, baitT, lvlT, cGrade, cLen, cXp, cLv, cPay, cDex, cQuest; RectTransform cBar; GameObject baitB, menuB, regB, lvl; RawImage baitP; int baitShown = -1;
         RectTransform durFill, tenBand, tenMark, powFill, arrow;
         GameObject bagG, distG, top, guide, tension, bite, warn, msg, tip, auton, act, gauge, card, end, enterB;
         Text durT, bagT, homeT, guideT, tenT, distT, warnT, msgT, tipT, autoT, actT, cardT, endT, endS;
@@ -39,8 +39,7 @@ namespace Haedamho
             homeT = Button("귀환", root, new Vector2(1, 1), -16, -74, 80, 44, Cream, Ink, 14, delegate { if (home != null) home(); });
             baitT = Button("찌", root, new Vector2(0, 1), 82, -74, 112, 44, Dark, Color.white, 13, delegate { if (!g.NextBait()) { flash = "찌는 상점에서 살 수 있어요"; flashT = 2.2f; } }); baitB = baitT.transform.parent.gameObject; baitT.rectTransform.anchoredPosition = new Vector2(32, 0); baitT.rectTransform.sizeDelta = new Vector2(76, 44); baitT.alignment = TextAnchor.MiddleLeft;
             baitP = BaitPic(baitB.transform, 0, new Vector2(0, .5f), 5, 0, 26);
-            dexB = Button("도감", root, new Vector2(0, 1), 200, -74, 56, 44, Dark, Color.white, 14, delegate { if (dex != null) dex(); }).transform.parent.gameObject;
-qualB = Button("설정", root, new Vector2(1, 1), -16, -126, 62, 38, new Color32(7, 20, 28, 200), Color.white, 13, delegate { if (quality != null) quality(); }).transform.parent.gameObject;
+            menuB = MenuButton(root, new Vector2(0, 1), 200, -74, 52, 44, Dark, Color.white, delegate { if (menu != null) menu(); });
 
             guide = Panel("안내", root, new Vector2(0, 1), 16, -126, 190, 38, Dark).gameObject;
             var ar = new GameObject("화살표", typeof(RectTransform), typeof(Image)); ar.transform.SetParent(guide.transform, false); arrow = (RectTransform)ar.transform; arrowI = ar.GetComponent<Image>(); arrowI.sprite = arrowSprite; arrowI.raycastTarget = false;
@@ -107,7 +106,7 @@ qualB = Button("설정", root, new Vector2(1, 1), -16, -126, 62, 38, new Color32
                 arrow.localRotation = Quaternion.Euler(0, 0, s.GoalAngle * Mathf.Rad2Deg); arrowI.color = s.returning ? Sky : s.school != null ? new Color32(255, 157, 77, 255) : (Color)Gold;
                 Set(guideT, (s.returning ? "마을 워프 " : s.school != null ? "물고기 떼 " : "낚시 포인트 ") + Mathf.RoundToInt(s.GoalDistance) + "m" + (s.school != null && !s.returning ? " · " + Mathf.CeilToInt(s.school.t) + "초" : ""));
             }
-            bool pull = s.mode == Mode.Pull; Show(tension, pull); Show(distG, pull); Show(bagG, play && !pull); Show(baitB, play && !pull && !tut); Show(dexB, play && !pull && !tut); Show(qualB, play && !pull); Show(top, play);
+            bool pull = s.mode == Mode.Pull; Show(tension, pull); Show(distG, pull); Show(bagG, play && !pull); Show(baitB, play && !pull && !tut); Show(menuB, play && !pull); Show(top, play);
             if (s.mode == Mode.Pull)
             {
                 tenBand.anchoredPosition = new Vector2(326 * s.lo, 0); tenBand.sizeDelta = new Vector2(326 * (s.hi - s.lo), 20); tenMark.anchoredPosition = new Vector2(326 * Mathf.Clamp(s.ten, .01f, .99f), -6);

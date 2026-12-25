@@ -66,7 +66,7 @@ namespace Haedamho
             ui.Open("town"); yield return Wait(1.5f); ui.Open("smith"); yield return Wait(3); yield return Snap("대장간"); int r0 = R.s.rod; ui.CheckHit(false); yield return Wait(.75f); yield return Snap("강화 들기"); yield return Wait(.27f); yield return Snap("강화 치기"); yield return Wait(2.6f); yield return Snap("강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8); Line("   낚싯대 " + r0 + " → " + R.s.rod + "레벨");
             ui.Open("town"); yield return Wait(1.5f); ui.Open("pier"); yield return Wait(3); yield return Snap("선착장 출항"); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("선착장 수리와 강화"); ui.CheckHit(true); yield return Wait(3.9f); yield return Snap("배 강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8);
             ui.Open("town"); yield return Wait(1); ui.Open("aqua"); yield return Wait(1.5f); yield return Snap("수족관"); ui.CheckShut(true); yield return Wait(1.2f); yield return Snap("수족관 넓게 보기"); ui.Open("town"); yield return Wait(1);
-            ui.OpenSet(); yield return Wait(.3f); yield return Snap("설정"); ui.CheckClose(); ui.OpenDex(); yield return Wait(.4f); yield return Snap("도감"); ui.CheckClose(); ui.OpenQuest(); yield return Wait(.4f); yield return Snap("의뢰"); ui.CheckClose();
+            ui.OpenMenu(); yield return Wait(.3f); yield return Snap("메뉴"); ui.CheckClose(); ui.OpenSet(); yield return Wait(.3f); yield return Snap("설정"); ui.CheckClose(); ui.OpenDex(); yield return Wait(.4f); yield return Snap("도감"); ui.CheckClose(); ui.OpenQuest(); yield return Wait(.4f); yield return Snap("의뢰"); ui.CheckClose();
             R.announce = 4; ui.Arrive(); yield return Wait(.4f); yield return Snap("새 낚시터 안내"); ui.CheckClose(); R.s.sel = 1; R.s.dur = R.MaxDur;
 
             // 실제로 나가서 한 번 몰고, 낚고, 돌아온다
@@ -87,7 +87,7 @@ namespace Haedamho
                 yield return null;
             }
             Line("줄다리기 " + t.ToString("0.0") + "초, 결과 " + s.mode);
-            if (s.mode == Mode.Caught) { yield return new WaitForSecondsRealtime(1.5f); yield return Snap("잡은 물고기"); s.Next(); ui.OpenDex(); yield return Wait(.4f); yield return Snap("바다에서 도감"); ui.CheckClose(); }
+            if (s.mode == Mode.Caught) { yield return new WaitForSecondsRealtime(1.5f); yield return Snap("잡은 물고기"); var big = Species.All[43]; s.current = new Fish { n = 43, l = big.max, at = 1, trip = true }; yield return Wait(.3f); yield return Snap("낚은 개복치"); s.Next(); ui.OpenMenu(); yield return Wait(.3f); yield return Snap("바다에서 메뉴"); ui.CheckClose(); ui.OpenDex(); yield return Wait(.4f); yield return Snap("바다에서 도감"); ui.CheckClose(); }
 
             // 물고기 떼, 암초, 돌풍
             s.school = new School { t = 25, n = 3 }; s.point = new P2(s.x - Mathf.Sin(s.yaw) * 14, s.z - Mathf.Cos(s.yaw) * 14);

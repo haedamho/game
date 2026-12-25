@@ -7,6 +7,7 @@ Shader "Haedam/Model"
         _Flat ("Flat color", Float) = 0
         _Baked ("Baked sun shade", Float) = 0
         _SunK ("Sun strength", Float) = 1
+        _LampK ("Lamp strength", Float) = 1
         _Glow ("Press glow", Float) = 0
     }
     SubShader
@@ -20,7 +21,7 @@ Shader "Haedam/Model"
             #pragma vertex vert
             #pragma fragment frag
             #include "HaedamCommon.cginc"
-            sampler2D _MainTex; float _Cut, _Flat, _Baked, _SunK, _Glow;
+            sampler2D _MainTex; float _Cut, _Flat, _Baked, _SunK, _LampK, _Glow;
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; float4 mat : TEXCOORD1; float4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; float3 wp : TEXCOORD2; float4 mat : TEXCOORD3; float4 col : TEXCOORD4; float3 lamp : TEXCOORD5; };
             v2f vert(appdata v)
@@ -36,7 +37,7 @@ Shader "Haedam/Model"
                         float3 d = Flip(_HLampP[i].xyz) - w; float l = max(length(d), 0.25), win = saturate(1.0 - pow(l / _HLampP[i].w, 4.0));
                         o.lamp += _HLampC[i].rgb * (saturate(dot(n3, d / l) * 0.85 + 0.15) * win * win / pow(l, _HLampC[i].w));
                     }
-                    o.lamp *= _HLampOn / 3.14159;
+                    o.lamp *= _HLampOn * _LampK / 3.14159;
                 }
                 return o;
             }

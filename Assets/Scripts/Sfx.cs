@@ -13,9 +13,15 @@ namespace Haedamho
         readonly Dictionary<string, Loop> loops = new Dictionary<string, Loop>();
         readonly AudioSource[] pool = new AudioSource[10]; int next;
 
-        /// 0 끔 ~ 3 크게
-        public static int Effect { get { return PlayerPrefs.GetInt("snd", 2); } set { PlayerPrefs.SetInt("snd", value); PlayerPrefs.Save(); } }
-        public static int Music { get { return PlayerPrefs.GetInt("mus", 2); } set { PlayerPrefs.SetInt("mus", value); PlayerPrefs.Save(); } }
+        // 켜고 끄기와 크기(1 작게 ~ 3 크게)를 따로 적어 둬서, 껐다 켜도 고른 크기가 그대로다
+        public static bool EffectOn { get { return PlayerPrefs.GetInt("snd", 2) > 0; } set { Put("snd", value ? EffectLevel : 0); } }
+        public static bool MusicOn { get { return PlayerPrefs.GetInt("mus", 2) > 0; } set { Put("mus", value ? MusicLevel : 0); } }
+        public static int EffectLevel { get { return Level("snd"); } set { Put("sndL", value); if (EffectOn) Put("snd", value); } }
+        public static int MusicLevel { get { return Level("mus"); } set { Put("musL", value); if (MusicOn) Put("mus", value); } }
+        static int Effect { get { return PlayerPrefs.GetInt("snd", 2); } }
+        static int Music { get { return PlayerPrefs.GetInt("mus", 2); } }
+        static int Level(string k) { int now = PlayerPrefs.GetInt(k, 2); return Mathf.Clamp(PlayerPrefs.GetInt(k + "L", now > 0 ? now : 2), 1, 3); }
+        static void Put(string k, int v) { PlayerPrefs.SetInt(k, v); PlayerPrefs.Save(); }
         static readonly float[] Vol = { 0, .3f, .65f, 1 };
         /// 자동 점검에서 어떤 소리가 났는지 센다
         public static readonly Dictionary<string, int> Played = new Dictionary<string, int>(); public static readonly List<string> Missing = new List<string>();

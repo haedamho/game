@@ -19,16 +19,17 @@ namespace Haedamho
         readonly float yaw;
         int pose; float until, rate = 8; bool moving;
 
-        public Npc(string role, Transform parent, Vector3 pos, float yaw, float sun, bool withTool)
+        public Npc(string role, Transform parent, Vector3 pos, float yaw, float sun, float lamp, bool withTool)
         {
             this.role = role; this.yaw = yaw; var go = Models.Make("npc_" + role, parent, false, true); t = go.transform; t.localPosition = pos; t.localRotation = Quaternion.Euler(0, -yaw * Mathf.Rad2Deg, 0);
-            SunK(go, sun); var f = go.GetComponent<MeshFilter>(); if (f == null) return; mesh = f.sharedMesh;
+            Light(go, sun, lamp); var f = go.GetComponent<MeshFilter>(); if (f == null) return; mesh = f.sharedMesh;
             if (Models.Poses("npc_" + role, out P, out N)) { p = (Vector3[])P[0].Clone(); n = (Vector3[])N[0].Clone(); mesh.MarkDynamic(); mesh.bounds = new Bounds(new Vector3(0, 1, 0), new Vector3(3, 4, 3)); }
-            if (!withTool) return; tool = Models.Make("npc_" + role + "_tool", t, false, true); SunK(tool, sun); var tf = tool.GetComponent<MeshFilter>(); if (tf == null) return; toolMesh = tf.sharedMesh;
+            if (!withTool) return; tool = Models.Make("npc_" + role + "_tool", t, false, true); Light(tool, sun, lamp); var tf = tool.GetComponent<MeshFilter>(); if (tf == null) return; toolMesh = tf.sharedMesh;
             if (Models.Poses("npc_" + role + "_tool", out TP, out TN)) { tp = (Vector3[])TP[0].Clone(); tn = (Vector3[])TN[0].Clone(); toolMesh.bounds = mesh.bounds; } tool.SetActive(false);
         }
 
-        static void SunK(GameObject g, float k) { var r = g.GetComponent<Renderer>(); if (r != null) foreach (var m in r.sharedMaterials) m.SetFloat("_SunK", k); }
+        // 가게 안 사람은 등불이 가까워 얼굴이 하얗게 날아가므로 햇빛과 등불을 줄여 받는다
+        static void Light(GameObject g, float sun, float lamp) { var r = g.GetComponent<Renderer>(); if (r != null) foreach (var m in r.sharedMaterials) { m.SetFloat("_SunK", sun); m.SetFloat("_LampK", lamp); } }
 
         // 0 가만히 1 인사 2 들기 3 내려치기 4 기쁨 5 아쉬움
         public void Do(int k, float sec, float speed = 8) { if (P == null || k >= P.Length) return; pose = k; until = sec; rate = speed; moving = true; }
@@ -99,7 +100,7 @@ namespace Haedamho
             Baked(Models.Make("town", root));
             AddBld("shop", -3.75f, 1.05f, -4.6f, .24f); AddBld("smith", 3.85f, 1.05f, -5, -.28f); AddBld("aqua", .2f, 3.45f, -14.3f, 0); AddBld("pier", 0, 0, 0, 0);
             moor = Models.Make("boat", root).transform;
-            AddNpc("vm", -1.25f, 1.05f, -2.4f, .9f, 1, false); AddNpc("vf", -.62f, 1.05f, -2.15f, -1, 1, false); AddNpc("shop", -2.8571f, 1.39f, -2.7183f, .24f, .5f, false); AddNpc("smith", 4.2789f, 1.09f, -5.1888f, -.28f, .45f, false); AddNpc("aqua", 2.4f, 3.45f, -10.95f, 0, 1, false); AddNpc("pier", .52f, .97f, 8.35f, -.16f, 1, true);
+            AddNpc("vm", -1.25f, 1.05f, -2.4f, .9f, 1, false); AddNpc("vf", -.62f, 1.05f, -2.15f, -1, 1, false); AddNpc("shop", -2.8571f, 1.39f, -2.7183f, .24f, .25f, false, .36f); AddNpc("smith", 4.2789f, 1.09f, -5.1888f, -.28f, .28f, false, .40f); AddNpc("aqua", 2.4f, 3.45f, -10.95f, 0, 1, false); AddNpc("pier", .52f, .97f, 8.35f, -.16f, 1, true);
 
             var quad = Quad(); for (int i = 0; i < Fire.GetLength(0); i++) { var m = Fx(5); m.SetFloat("_K", i * .37f); var q = Obj("불꽃", quad, m, root); q.position = U(Fire[i, 0], Fire[i, 1], Fire[i, 2]); fires.Add(q); }
             for (int i = 0; i < 8; i++) { var m = Fx(4); smokeM.Add(m); smokes.Add(Obj("연기", quad, m, root)); }
@@ -116,7 +117,7 @@ namespace Haedamho
             var g = Models.Make("b_" + k, root); Baked(g); g.transform.position = U(x, y, z); g.transform.rotation = Quaternion.Euler(0, -yaw * Mathf.Rad2Deg, 0); bld[k] = g.transform; glow[k] = 0;
             var r = g.GetComponent<Renderer>(); box[k] = r != null ? r.bounds : new Bounds(g.transform.position, Vector3.one * 3);
         }
-        void AddNpc(string k, float x, float y, float z, float yaw, float sun, bool tool) { var n = new Npc(k, root, U(x, y, z), yaw, sun, tool); npc[k] = n; all.Add(n); }
+        void AddNpc(string k, float x, float y, float z, float yaw, float sun, bool tool, float lamp = 1) { var n = new Npc(k, root, U(x, y, z), yaw, sun, lamp, tool); npc[k] = n; all.Add(n); }
         void Lamp(int i, float x, float y, float z, float dist, int hex, float power, float decay)
         {
             lampP[i] = new Vector4(x, y, z, dist); lampC[i] = new Vector4(Lin((hex >> 16) & 255) * power, Lin((hex >> 8) & 255) * power, Lin(hex & 255) * power, decay);
