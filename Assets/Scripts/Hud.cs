@@ -36,10 +36,10 @@ namespace Haedamho
             var bar = Panel("막대", top.transform, new Vector2(0, 0), 14, 10, 330, 9, new Color(1, 1, 1, .25f), 4.5f);
             durI = Panel("남은 내구도", bar, new Vector2(0, 0), 0, 0, 330, 9, Green, 4.5f).GetComponent<Image>(); durFill = (RectTransform)durI.transform;
             var bagP = Panel("잡은 수", root, new Vector2(0, 1), 16, -74, 60, 44, Dark); bagT = Label(bagP, "", 14, Color.white, TextAnchor.MiddleCenter, 0, 0, 60, 44); bagG = bagP.gameObject;
-            homeT = Button("귀환", root, new Vector2(1, 1), -16, -74, 80, 44, Cream, Ink, 14, delegate { if (home != null) home(); });
+            homeT = Button("귀환", root, new Vector2(1, 1), -76, -74, 80, 44, Cream, Ink, 14, delegate { if (home != null) home(); });
             baitT = Button("찌", root, new Vector2(0, 1), 82, -74, 112, 44, Dark, Color.white, 13, delegate { if (!g.NextBait()) { flash = "찌는 상점에서 살 수 있어요"; flashT = 2.2f; } }); baitB = baitT.transform.parent.gameObject; baitT.rectTransform.anchoredPosition = new Vector2(32, 0); baitT.rectTransform.sizeDelta = new Vector2(76, 44); baitT.alignment = TextAnchor.MiddleLeft;
             baitP = BaitPic(baitB.transform, 0, new Vector2(0, .5f), 5, 0, 26);
-            menuB = MenuButton(root, new Vector2(0, 1), 200, -74, 52, 44, Dark, Color.white, delegate { if (menu != null) menu(); });
+            menuB = MenuButton(root, new Vector2(1, 1), -16, -74, 52, 44, Dark, Color.white, delegate { if (menu != null) menu(); });
 
             guide = Panel("안내", root, new Vector2(0, 1), 16, -126, 190, 38, Dark).gameObject;
             var ar = new GameObject("화살표", typeof(RectTransform), typeof(Image)); ar.transform.SetParent(guide.transform, false); arrow = (RectTransform)ar.transform; arrowI = ar.GetComponent<Image>(); arrowI.sprite = arrowSprite; arrowI.raycastTarget = false;

@@ -81,7 +81,7 @@ namespace Haedamho
             var vp = Box("목록 칸", sheet, 0, 0, 1, 1); vp.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, 0); vp.gameObject.AddComponent<RectMask2D>(); scroll = vp.gameObject.AddComponent<ScrollRect>(); content = Box("목록", vp, 0, 0, 1, 1); content.anchorMin = new Vector2(0, 1); content.anchorMax = Vector2.one; content.pivot = new Vector2(.5f, 1); scroll.content = content; scroll.viewport = vp; scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 30;
             foot = Box("아래", sheet, 0, 0, 1, 1);
 
-            var rs = Panel("강화 결과", root, new Vector2(.5f, 0), 0, 210, 300, 92, Gold, 20); resultG = rs.gameObject; resI = rs.GetComponent<Image>(); resT = Label(rs, "", 25, OnGold, TextAnchor.MiddleCenter, 0, 40, 300, 38); resS = Label(rs, "", 14, OnGold, TextAnchor.MiddleCenter, 0, 14, 300, 22);
+            var rs = Panel("강화 결과", root, new Vector2(.5f, 0), 0, 140, 300, 92, Gold, 20); resultG = rs.gameObject; resI = rs.GetComponent<Image>(); resT = Label(rs, "", 25, OnGold, TextAnchor.MiddleCenter, 0, 40, 300, 38); resS = Label(rs, "", 14, OnGold, TextAnchor.MiddleCenter, 0, 14, 300, 22);
             dexG = Full("도감 창"); questG = Full("의뢰 창"); setG = Full("설정 창"); setG.SetActive(false); menuG = Full("메뉴 바탕"); menuG.GetComponent<Image>().color = new Color(.03f, .08f, .11f, .45f); menuG.AddComponent<Button>().onClick.AddListener(delegate { Sfx.Play("tap", .7f); menuG.SetActive(false); }); menuG.SetActive(false); cardG = Full("알림 창"); cardG.GetComponent<Image>().color = new Color(.03f, .08f, .11f, .72f);
             var ts = Panel("알림", root.parent, new Vector2(.5f, 1), 0, -150, 330, 42, new Color32(7, 20, 28, 244)); toastG = ts.gameObject; toastT = Label(ts, "", 14, Color.white, TextAnchor.MiddleCenter, 0, 0, 330, 42);
             veil = Full("가림막").GetComponent<Image>(); veil.color = new Color(.02f, .07f, .10f, 0); veil.gameObject.SetActive(false);
@@ -247,6 +247,8 @@ namespace Haedamho
         {
             if (forging) return; int c = g.UpCost(boat), a, b; if (c == 0) return; if (g.s.gold < c) { NoGold(c - g.s.gold, boat ? "pier" : "smith"); return; }
             var r = tut ? g.TrialUpgrade(boat, out a, out b) : g.Upgrade(boat, out a, out b); if (tut && onForge != null) onForge(boat); if (save != null) save(); forging = true; bubble.SetActive(false); bubWait = null; Talk(boat ? Pick("좋아, 손 좀 봐 주지!", "어디, 널빤지부터 덧대 볼까.", "세 번이면 충분하지!") : Pick("좋아, 물러서 있게!", "자, 간다!", "집중! 세 번이면 충분해."), 0);
+            // 두드리는 동안 무엇을 몇 레벨로 올리는지 보여 준다
+            resT.text = boat ? "배 강화 중" : "낚싯대 강화 중"; resS.text = a + " → " + (a + 1) + "레벨 도전"; resI.color = Dark; resT.color = resS.color = Color.white; resultG.SetActive(true); resLeft = 0;
             view.StartForge(boat, r, delegate
             {
                 string n = boat ? "배 " : "낚싯대 "; bool bad = r == Forge.Fail || r == Forge.Drop; resT.text = r == Forge.Great ? "대성공!" : r == Forge.Good ? "강화 성공!" : r == Forge.Drop ? "레벨 하락" : "강화 실패"; resS.text = r == Forge.Fail ? "레벨은 그대로 · 다음 확률 +10%p" : n + a + " → " + b + "레벨" + (r == Forge.Drop && !tut ? " · 다음 확률 +10%p" : "");
@@ -365,7 +367,7 @@ namespace Haedamho
             Clear(menuG.transform); var r = Box("안쪽", menuG.transform, 0, 0, 1, 1); r.anchorMin = new Vector2(.5f, root.anchorMin.y); r.anchorMax = new Vector2(.5f, root.anchorMax.y); r.pivot = new Vector2(.5f, .5f); r.offsetMin = new Vector2(-195, 0); r.offsetMax = new Vector2(195, 0);
             bool town = root.gameObject.activeSelf; int n = town ? 3 : 2; string[] name = town ? new[] { "도감", "오늘의 의뢰", "설정" } : new[] { "도감", "설정" }, sub = town ? new[] { g.DexCount + " / " + GameRules.DexSize, g.HasQuests ? "" : "Lv.5부터", "" } : new[] { g.DexCount + " / " + GameRules.DexSize, "" };
             // 마을과 바다에서 메뉴 단추 바로 아래에 펼친다
-            var c = Panel("메뉴 판", r, new Vector2(1, 1), town ? -16 : -138, town ? -64 : -126, 214, n * 54 + 12, Cream, 16); c.GetComponent<Image>().raycastTarget = true;
+            var c = Panel("메뉴 판", r, new Vector2(1, 1), -16, town ? -64 : -126, 214, n * 54 + 12, Cream, 16); c.GetComponent<Image>().raycastTarget = true;
             for (int i = 0; i < n; i++)
             {
                 string k = name[i]; var b = B(c, "", 6, 6 + i * 54, 202, 54, new Color(1, 1, 1, 0), Ink, 16, delegate { menuG.SetActive(false); if (k == "도감") OpenDex(); else if (k == "설정") OpenSet(); else OpenQuest(); }).transform.parent; b.name = k;

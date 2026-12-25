@@ -29,7 +29,7 @@ namespace Haedamho
         }
 
         // 가게 안 사람은 등불이 가까워 얼굴이 하얗게 날아가므로 햇빛과 등불을 줄여 받는다
-        static void Light(GameObject g, float sun, float lamp) { var r = g.GetComponent<Renderer>(); if (r != null) foreach (var m in r.sharedMaterials) { m.SetFloat("_SunK", sun); m.SetFloat("_LampK", lamp); } }
+        public static void Light(GameObject g, float sun, float lamp) { var r = g.GetComponent<Renderer>(); if (r != null) foreach (var m in r.sharedMaterials) { m.SetFloat("_SunK", sun); m.SetFloat("_LampK", lamp); } }
 
         // 0 가만히 1 인사 2 들기 3 내려치기 4 기쁨 5 아쉬움
         public void Do(int k, float sec, float speed = 8) { if (P == null || k >= P.Length) return; pose = k; until = sec; rate = speed; moving = true; }
@@ -85,7 +85,7 @@ namespace Haedamho
 
         // 강화 연출
         class Hammer { public float t; public bool boat; public Forge r; public Action done; }
-        Hammer fo; Vector3 anvil;
+        Hammer fo; Vector3 anvil; GameObject workRod, workHot, workHull; float heat, flash;
         struct Spark { public Vector3 p, v; public float life, max, size; }
         readonly List<Spark> sparks = new List<Spark>(); Mesh sparkMesh; Material sparkMat; Transform sparkT; const int SparkMax = 160; readonly Vector3[] sparkV = new Vector3[SparkMax * 4];
 
@@ -99,6 +99,8 @@ namespace Haedamho
             root = new GameObject("마을").transform; root.SetParent(transform, false);
             Baked(Models.Make("town", root));
             AddBld("shop", -3.75f, 1.05f, -4.6f, .24f); AddBld("smith", 3.85f, 1.05f, -5, -.28f); AddBld("aqua", .2f, 3.45f, -14.3f, 0); AddBld("pier", 0, 0, 0, 0);
+            // 강화할 때 두드리는 것: 모루 위 낚싯대(달궈진 부분은 따로), 작업대에 걸친 배 이름판
+            workRod = Models.Make("work_rod", bld["smith"]); Baked(workRod); Npc.Light(workRod, .3f, .6f); workHot = Models.Make("work_hot", bld["smith"]); Npc.Light(workHot, 0, .3f); workHot.SetActive(false); workHull = Models.Make("work_hull", bld["pier"]); Baked(workHull);
             moor = Models.Make("boat", root).transform;
             AddNpc("vm", -1.25f, 1.05f, -2.4f, .9f, 1, false); AddNpc("vf", -.62f, 1.05f, -2.15f, -1, 1, false); AddNpc("shop", -2.8571f, 1.39f, -2.7183f, .24f, .25f, false, .36f); AddNpc("smith", 4.2789f, 1.09f, -5.1888f, -.28f, .28f, false, .40f); AddNpc("aqua", 2.4f, 3.45f, -10.95f, 0, 1, false); AddNpc("pier", .52f, .97f, 8.35f, -.16f, 1, true);
 
@@ -179,6 +181,7 @@ namespace Haedamho
             StepForge(dt); DrawSparks(dt);
         }
 
+        static void Show(GameObject g, bool on) { if (g.activeSelf != on) g.SetActive(on); }
         static void Face(Transform q, Vector3 c, bool upright) { var d = q.position - c; if (upright) d.y = 0; if (d.sqrMagnitude > 1e-4f) q.rotation = Quaternion.LookRotation(d, Vector3.up); }
 
         // 화면 그림을 위로 밀어 올려서, 아래 창에 가려지지 않게 한다
@@ -190,19 +193,27 @@ namespace Haedamho
 
         // ---------- 강화 ----------
         static readonly float[] Blow = { .95f, 1.60f, 2.25f }; const float End = 2.85f;
-        public void StartForge(bool boat, Forge r, Action done) { fo = new Hammer { boat = boat, r = r, done = done }; anvil = boat ? U(.40f, 1.98f, 9.08f) : U(4.05f, 2.12f, -4.42f); npc[boat ? "pier" : "smith"].Tool(true); }
+        public void StartForge(bool boat, Forge r, Action done) { fo = new Hammer { boat = boat, r = r, done = done }; anvil = boat ? U(.40f, 1.98f, 9.08f) : U(4.05f, 2.12f, -4.42f); npc[boat ? "pier" : "smith"].Tool(true); if (!boat) heat = 1; }
+
+        static void Glow(GameObject g, float k) { var r = g.GetComponent<Renderer>(); if (r != null) foreach (var m in r.sharedMaterials) m.SetFloat("_Glow", k); }
 
         void StepForge(float dt)
         {
+            // 칠 때마다 두드리는 물건이 번쩍이고, 달궈진 부분은 끝난 뒤 천천히 식는다
+            if (heat > 0 || flash > 0)
+            {
+                if (fo == null || fo.t > End) heat = Mathf.Max(0, heat - dt * (fo != null && (fo.r == Forge.Fail || fo.r == Forge.Drop) ? 1.6f : .32f)); flash = Mathf.Max(0, flash - dt * 2.6f);
+                Show(workHot, heat > .04f); Glow(workHot, heat * (2.2f + flash * 2)); Glow(workRod, flash * .5f); Glow(workHull, flash * .45f);
+            }
             if (fo == null) return; var n = npc[fo.boat ? "pier" : "smith"]; float o = fo.t; fo.t += dt; float x = fo.t;
             for (int i = 0; i < 3; i++)
             {
                 float b = Blow[i]; if (o < b - .42f && x >= b - .42f) n.Do(2, 1, 13); if (o < b - .10f && x >= b - .10f) n.Do(3, i == 2 ? .5f : 1, 34);
-                if (o < b && x >= b) { shake = .16f; Sfx.Play(fo.boat ? "wood" : "hammer", .75f + i * .12f, .94f + i * .06f); Burst(14 + i * 6, 1.8f + i * .25f, 1.6f + i * .2f, .55f, .035f, new Color(1, .62f, .2f)); }
+                if (o < b && x >= b) { shake = .16f; flash = 1; Sfx.Play(fo.boat ? "wood" : "hammer", .75f + i * .12f, .94f + i * .06f); Burst(14 + i * 6, 1.8f + i * .25f, 1.6f + i * .2f, .55f, .035f, new Color(1, .62f, .2f)); }
             }
             if (o < End && x >= End)
             {
-                bool good = fo.r == Forge.Great || fo.r == Forge.Good; Sfx.Play(fo.r == Forge.Great ? "great" : good ? "good" : fo.r == Forge.Drop ? "drop" : "fail", .9f); n.Do(good ? 4 : 5, fo.r == Forge.Great ? 3 : 2.4f); n.Tool(false);
+                bool good = fo.r == Forge.Great || fo.r == Forge.Good; Sfx.Play(fo.r == Forge.Great ? "great" : good ? "good" : fo.r == Forge.Drop ? "drop" : "fail", .9f); n.Do(good ? 4 : 5, fo.r == Forge.Great ? 3 : 2.4f); n.Tool(false); if (good) flash = fo.r == Forge.Great ? 2.4f : 1.6f;
                 if (fo.r == Forge.Great) Burst(60, 2.2f, 3.2f, 1.5f, .06f, new Color(1, .8f, .3f)); else if (good) Burst(34, 1.3f, 2.2f, 1.1f, .045f, new Color(1, .85f, .55f)); else Burst(6, .7f, .6f, .4f, .03f, new Color(.6f, .2f, .05f));
                 if (fo.done != null) fo.done();
             }
