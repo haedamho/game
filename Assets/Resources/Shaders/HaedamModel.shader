@@ -48,7 +48,12 @@ Shader "Haedam/Model"
                 #endif
                 clip(lerp(1.0, tx.a - 0.35, _Cut));
                 float3 alb = tx.rgb * i.col.rgb;
-                if (_Flat > 0.5) return Out(alb * (1.0 - _HStorm * 0.62), 1.0);
+                if (_Flat > 0.5)
+                {
+                    // 안개 낀 바다에서는 먼 섬이 하늘에 묻힌다
+                    float3 fd = i.wp - Flip(_WorldSpaceCameraPos); float3 fl = lerp(alb, skyc(normalize(float3(fd.x, 0.012, fd.z)), 0.0), saturate((_HFogK - 0.0021) * 80.0));
+                    return Out(fl * (1.0 - _HStorm * 0.62), 1.0);
+                }
 
                 float3 V = normalize(Flip(_WorldSpaceCameraPos) - i.wp), N = normalize(i.n);
                 N = dot(N, V) < 0.0 ? -N : N;

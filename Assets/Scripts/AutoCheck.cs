@@ -56,6 +56,7 @@ namespace Haedamho
             // 마을
             var ui = g.Ui; var R = g.Rules; yield return Snap("마을"); if (g.Town.Forging) Line("!! 강화 중");
             foreach (var k in TownView.Places) { var b = g.Town.ScreenBox(k); Line("   " + k + " 칸 " + b.x.ToString("0") + "," + b.y.ToString("0") + " " + b.width.ToString("0") + "x" + b.height.ToString("0")); }
+            foreach (var q in new[] { "shop,.35,.5,상점", "smith,.6,.5,대장간", "pier,.5,.45,선착장", "aqua,.5,.6,수족관", "pier,.93,.35,선착장" }) { var w = q.Split(','); var b = g.Town.ScreenBox(w[0]); PointAt(new Vector2(b.x + b.width * float.Parse(w[1], System.Globalization.CultureInfo.InvariantCulture), b.y + b.height * float.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture)), w[3]); }
             ui.Open("shop"); yield return Wait(3); yield return Snap("상점 팔기"); long g0 = R.s.gold; int c0 = R.s.bag.Count; yield return Tap("G", 0); yield return Wait(.6f); Line("   한 마리 팔기: 골드 +" + (R.s.gold - g0) + ", 소지품 " + c0 + " → " + R.s.bag.Count); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("상점 찌");
             ui.Open("town"); yield return Wait(1.5f); ui.Open("smith"); yield return Wait(3); yield return Snap("대장간"); int r0 = R.s.rod; ui.CheckHit(false); yield return Wait(.75f); yield return Snap("강화 들기"); yield return Wait(.27f); yield return Snap("강화 치기"); yield return Wait(2.6f); yield return Snap("강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8); Line("   낚싯대 " + r0 + " → " + R.s.rod + "레벨");
             ui.Open("town"); yield return Wait(1.5f); ui.Open("pier"); yield return Wait(3); yield return Snap("선착장 출항"); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("선착장 수리와 강화"); ui.CheckHit(true); yield return Wait(3.9f); yield return Snap("배 강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8);
@@ -119,6 +120,12 @@ namespace Haedamho
             Line("!! 버튼을 못 찾음: " + tail);
         }
 
+        // 화면의 한 점을 눌렀을 때 무엇이 눌리는지
+        void PointAt(Vector2 p, string want)
+        {
+            var hits = new List<RaycastResult>(); EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = p }, hits); string got = hits.Count == 0 ? "없음" : hits[0].gameObject.name; Line("   " + p.x.ToString("0") + "," + p.y.ToString("0") + " 누르면 " + got + (got == want ? "" : "  !! " + want + "이어야 함"));
+        }
+
         void Line(string v) { report.AppendLine(v); File.WriteAllText(Dir + "report.txt", report.ToString(), Encoding.UTF8); }
 
         IEnumerator Until(System.Func<bool> ok, float max) { float t = 0; while (!ok() && t < max) { t += Mathf.Min(.1f, Time.unscaledDeltaTime); yield return null; } if (t >= max) Line("!! 기다린 상태가 오지 않음, 지금 " + s.mode); }
@@ -154,7 +161,7 @@ namespace Haedamho
             }
             foreach (var im in Object.FindObjectsByType<Image>())
             {
-                var p = im.transform.parent; if (p == null || p.name != "안전 영역" || im.name == "돌려 보기" || im.color.a < .02f) continue;
+                var p = im.transform.parent; if (p == null || p.name != "안전 영역" || im.name == "돌려 보기" || GameMain.Me.Ui.Busy && im.name == "창" || im.color.a < .02f) continue;
                 im.rectTransform.GetWorldCorners(c); var r = Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
                 if (r.xMin < -1 || r.yMin < -1 && im.name != "창" || r.xMax > Screen.width + 1 || r.yMax > Screen.height + 1) Line("   화면 밖: " + im.name);
                 foreach (var o in panels) if (o.Value.Overlaps(r)) Line("   겹침: " + o.Key + " / " + im.name);

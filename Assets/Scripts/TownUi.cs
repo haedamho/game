@@ -58,6 +58,8 @@ namespace Haedamho
                 var b = q.gameObject.AddComponent<Button>(); b.targetGraphic = q.GetComponent<Image>(); b.onClick.AddListener(delegate { if (!busyTap) Open(key); });
             }
 
+            hit["shop"].SetAsLastSibling(); hit["smith"].SetAsLastSibling();
+
             bar = Box("위", root, 0, 0, 1, 1).gameObject; Fill((RectTransform)bar.transform);
             var lv = Panel("레벨", bar.transform, new Vector2(0, 1), 16, -12, 90, 44, Dark); lvT = Label(lv, "", 15, Color.white, TextAnchor.MiddleLeft, 14, 16, 70, 22); var xb = Panel("경험치", lv, Vector2.zero, 14, 9, 62, 5, new Color(1, 1, 1, .3f), 2.5f); xpBar = Panel("찬 만큼", xb, Vector2.zero, 0, 0, 5, 5, Gold, 2.5f);
             var gd = Panel("골드", bar.transform, new Vector2(0, 1), 112, -12, 118, 44, Dark); Round("동전", gd, new Vector2(0, .5f), 13, 0, 15, Gold); goldT = Label(gd, "", 15, Color.white, TextAnchor.MiddleLeft, 35, 0, 80, 44);
@@ -65,6 +67,7 @@ namespace Haedamho
             closeB = Button("X", bar.transform, new Vector2(1, 1), -16, -12, 44, 44, Cream, Ink, 18, delegate { Open("town"); }).transform.parent.gameObject;
             questT = Button("의뢰", bar.transform, new Vector2(0, 1), 16, -64, 122, 44, Cream, Ink, 14, delegate { OpenQuest(); }); questB = questT.transform.parent.gameObject; dot = Round("받을 보상", questB.transform, new Vector2(1, 1), 4, 4, 14, Red).gameObject;
             bubble = Panel("말풍선", root, new Vector2(0, 1), 14, -70, 214, 60, Color.white, 16).gameObject; bubbleT = Label(bubble.transform, "", 14, Ink, TextAnchor.MiddleLeft, 14, 0, 188, 60); bubbleT.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var tail = Round("꼬리", bubble.transform, new Vector2(1, .5f), 0, 0, 14, Color.white); tail.pivot = new Vector2(.5f, .5f); tail.anchoredPosition = new Vector2(4, 0); tail.localRotation = Quaternion.Euler(0, 0, -90); tail.GetComponent<Image>().sprite = arrowSprite;
 
             sheet = Panel("창", root, new Vector2(.5f, 0), 0, 0, 390, 528, Cream, 24); sheet.GetComponent<Image>().raycastTarget = true; Panel("아래 여백", sheet, new Vector2(.5f, 0), 0, -90, 390, 130, Cream, 1).GetComponent<Image>().sprite = null; Panel("손잡이", sheet, new Vector2(.5f, 1), 0, -8, 44, 5, Off, 2.5f);
             titleT = Label(sheet, "", 20, Ink, TextAnchor.MiddleLeft, 0, 0, 300, 44); Place(titleT.rectTransform, new Vector2(0, 1), 20, -16, 300, 44);
@@ -109,6 +112,12 @@ namespace Haedamho
         }
         void Changed() { dirty = true; if (save != null) save(); }
 
+        // 건물끼리 화면에서 겹치는 부분을 나눈다. 가운데 선착장 간판과 묶어 둔 배는 선착장으로 친다.
+        Rect Zone(string k)
+        {
+            var b = view.ScreenBox(k); float w = b.width, l = b.xMin, r = b.xMax; if (k == "shop") r -= w * .15f; if (k == "smith") l += w * .08f; if (k == "pier") r += w * .25f; return Rect.MinMaxRect(l, b.yMin, r, b.yMax);
+        }
+
         /// 화면을 어둡게 덮은 뒤 go를 하고 다시 밝힌다
         public void Fade(Action go) { if (veilGo != null) return; veilGo = go; veilOn = true; veil.gameObject.SetActive(true); }
         public bool Fading { get { return veilGo != null; } }
@@ -133,7 +142,7 @@ namespace Haedamho
             if (town)
             {
                 Set(questT, g.HasQuests && s.q.l.Count == 3 ? "의뢰 " + s.q.l.Count(q => q.t >= q.n) + " / 3" : "의뢰 Lv.5부터"); Show(dot, g.HasQuests && g.QuestReward); float k = 1 / cv.scaleFactor;
-                foreach (var p in hit) { var b = view.ScreenBox(p.Key); Vector2 o = new Vector2(root.rect.xMin, root.rect.yMin), a; RectTransformUtility.ScreenPointToLocalPointInRectangle(root, new Vector2(b.xMin, b.yMin), null, out a); p.Value.anchoredPosition = a - o; p.Value.sizeDelta = new Vector2(b.width * k, b.height * k); }
+                foreach (var p in hit) { var b = Zone(p.Key); Vector2 o = new Vector2(root.rect.xMin, root.rect.yMin), a; RectTransformUtility.ScreenPointToLocalPointInRectangle(root, new Vector2(b.xMin, b.yMin), null, out a); p.Value.anchoredPosition = a - o; p.Value.sizeDelta = new Vector2(b.width * k, b.height * k); }
             }
             Show(sheet.gameObject, inside);
             if (inside)

@@ -106,7 +106,7 @@ namespace Haedamho
             var bm = new Material(Resources.Load<Shader>("Shaders/HaedamFx")); bm.SetFloat("_Kind", 0); bm.SetColor("_Color", new Color(.96f, .96f, .94f, 1)); var bird = Bird(); for (int i = 0; i < 6; i++) birds.Add(Obj("갈매기", bird, bm, root));
             sparkMesh = Quads(SparkMax); sparkMat = Fx(6); sparkMat.SetColor("_Color", new Color(1, .62f, .2f)); sparkT = Obj("불똥", sparkMesh, sparkMat, root);
 
-            Lamp(0, -3.58f, 3.3f, -3.92f, 6.5f, 0xffc27a, 13, 1.6f); Lamp(1, -3.1f, 3.2f, -1.72f, 3.6f, 0xffd7a6, 5.5f, 1.5f); Lamp(2, 2.99f, 2.4f, -5.61f, 7, 0xff8a3c, 26, 1.5f); Lamp(3, 4.11f, 3.2f, -3.36f, 6, 0xffd9ac, 10, 1.5f);
+            Lamp(0, -3.58f, 3.3f, -3.92f, 6.5f, 0xffc27a, 20, 1.6f); Lamp(1, -3.1f, 3.2f, -1.72f, 3.6f, 0xffd7a6, 7.5f, 1.5f); Lamp(2, 2.99f, 2.4f, -5.61f, 7, 0xff8a3c, 26, 1.5f); Lamp(3, 4.11f, 3.2f, -3.36f, 6, 0xffd9ac, 13, 1.5f);
             root.gameObject.SetActive(false);
         }
 
@@ -249,7 +249,7 @@ namespace Haedamho
                 var q = swim[i]; var f = swimFish[i]; float s = Size(f);
                 if (f.S.sit) { float a = i * 2.4f + .4f, R = 1 + .5f * (i % 3), x = Mathf.Sin(a) * R, z = Mathf.Cos(a) * R; var mf = q.GetComponent<MeshFilter>(); float h = mf != null && mf.sharedMesh != null ? -mf.sharedMesh.bounds.min.y * q.localScale.y : 0; q.position = U(x, Floor(x, z) + h - .03f, z); q.rotation = RotXYZ(0, a, 0); continue; }
                 if (f.n == 59) { float a = t * .08f + i * 2.4f, k = 1 + .05f * Mathf.Sin(t * 2.2f); q.position = U(Mathf.Sin(a) * 1.2f, .15f + .35f * Mathf.Sin(t * .35f + i), Mathf.Cos(a) * 1.2f); q.rotation = RotXYZ(.08f * Mathf.Sin(t * .6f), a, 0); q.localScale = new Vector3(s * .7f * k, s * .7f / k, s * .7f * k); continue; }
-                float w = (.25f - .10f * s + .03f * (i % 3)) * (i % 4 == 3 ? -1 : 1), b = t * w + i * 2.4f, r = 1.15f + .42f * (i % 4), e = .72f + .2f * (i % 3), dx = Mathf.Cos(b) * r * w, dz = -Mathf.Sin(b) * r * e * w;
+                float w = (.25f - .10f * s + .03f * (i % 3)) * (i % 4 == 3 ? -1 : 1), b = t * w + i * 2.4f, r = 1.15f + .42f * (i % 4) * (1 - .75f * Mathf.Clamp01((s - .4f) / .5f)), e = .72f + .2f * (i % 3), dx = Mathf.Cos(b) * r * w, dz = -Mathf.Sin(b) * r * e * w;
                 q.position = U(Mathf.Sin(b) * r, -.72f + Mathf.Repeat(i * .618f, 1) * 1.75f + .10f * Mathf.Sin(t * .6f + i), Mathf.Cos(b) * r * e); q.rotation = RotXYZ(0, Mathf.Atan2(dz, -dx) + .09f * Mathf.Sin(t * 5 + i), .05f * Mathf.Sin(t * .7f + i));
             }
             Vector3 cw = cam.transform.position;
