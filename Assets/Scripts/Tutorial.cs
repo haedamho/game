@@ -134,7 +134,7 @@ namespace Haedamho
             var c = now; Show(dim.gameObject, !c.sea && !hole); Show(edge.gameObject, hole); Show(glow.gameObject, hole);
             if (hole)
             {
-                h = Rect.MinMaxRect(Mathf.Max(2, h.xMin - 5), h.yMin - 5, Mathf.Min(all.width - 2, h.xMax + 5), h.yMax + 5); Wall(0, 0, h.yMax, all.width, all.height); Wall(1, 0, 0, all.width, h.yMin); Wall(2, 0, h.yMin, h.xMin, h.yMax); Wall(3, h.xMax, h.yMin, all.width, h.yMax);
+                h = Rect.MinMaxRect(Mathf.Max(2, h.xMin - 5), Mathf.Max(6, h.yMin - 5), Mathf.Min(all.width - 2, h.xMax + 5), h.yMax + 5); Wall(0, 0, h.yMax, all.width, all.height); Wall(1, 0, 0, all.width, h.yMin); Wall(2, 0, h.yMin, h.xMin, h.yMax); Wall(3, h.xMax, h.yMin, all.width, h.yMax);
                 float k = .5f + .5f * Mathf.Sin(t * 5); edge.anchoredPosition = new Vector2(h.xMin, h.yMin); edge.sizeDelta = new Vector2(h.width, h.height); float e = 12 + 4 * k; glow.anchoredPosition = new Vector2(h.xMin - e, h.yMin - e); glow.sizeDelta = new Vector2(h.width + e * 2, h.height + e * 2); glowI.color = new Color(1, .80f, .25f, .45f + .5f * k); edgeI.raycastTarget = c.any;
             }
             else foreach (var w in wall) Show(w.gameObject, false);

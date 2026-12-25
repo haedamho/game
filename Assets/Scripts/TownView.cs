@@ -133,6 +133,8 @@ namespace Haedamho
             if (tankOn) return; if (snap) { var c = Cams[where]; cp = c.p; cl = c.l; cf = c.fov; up = c.up; }
             Shader.SetGlobalVectorArray("_HLampP", lampP); Shader.SetGlobalVectorArray("_HLampC", lampC);
         }
+        /// 거의 다 왔는지. 튜토리얼 표시는 카메라가 완전히 멈추기 전에 띄운다
+        public bool AlmostThere { get { return place == "aqua" || (cp - Cams[View].p).magnitude < 1.6f; } }
         public bool Settled { get { if (place == "aqua") return true; var c = Cams[View]; return (cp - c.p).magnitude < .15f; } }
         string View { get { return fo != null && fo.t < 2.85f + 3.1f ? (fo.boat ? "dock" : "forge") : place; } }
         public bool Forging { get { return fo != null; } }

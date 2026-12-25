@@ -28,7 +28,7 @@ namespace Haedamho
         public Action depart, save, onSell, onPut, quality; public Action<bool> onForge; public Func<string> qualityName;
         public bool tut;                     // 튜토리얼 중
         public int Tab { get { return tab; } }
-        public bool TownReady { get { return place == "town" && view.Settled; } }
+        public bool TownReady { get { return place == "town" && view.AlmostThere; } }
         /// 도감, 의뢰, 설정, 알림 창이 떠 있는지
         public bool Covered { get { return dexG.activeSelf || questG.activeSelf || setG.activeSelf || cardG.activeSelf; } }
         public Action<string> go;            // 마을 안에서 자리를 옮긴다
@@ -92,11 +92,12 @@ namespace Haedamho
         GameObject Full(string n) { var r = Panel(n, root.parent, Vector2.zero, 0, 0, 10, 10, Cream, 1); Fill(r); r.GetComponent<Image>().sprite = null; r.GetComponent<Image>().raycastTarget = true; return r.gameObject; }
 
         // ---------- 오가기 ----------
-        public void Show(bool on) { root.gameObject.SetActive(on); if (!on) { toastLeft = 0; toastG.SetActive(false); setG.SetActive(false); questG.SetActive(false); cardG.SetActive(false); dexG.SetActive(false); view.pressed = false; bubble.SetActive(false); bubT = 0; } }
+        public void Show(bool on) { root.gameObject.SetActive(on); if (!on) { bubWait = null; toastLeft = 0; toastG.SetActive(false); setG.SetActive(false); questG.SetActive(false); cardG.SetActive(false); dexG.SetActive(false); view.pressed = false; bubble.SetActive(false); bubT = 0; } }
 
         public void Open(string where)
         {
             if (forging) return; if (place == where && where != "town") return; place = where; tab = 0; shut = false; dirty = true; warnQ = null; bubble.SetActive(false); bubT = 0; bubWait = null; content.anchoredPosition = Vector2.zero;
+            if (where != "town") { toastLeft = 0; toastG.SetActive(false); }
             if (where != "town") Sfx.Play("open", .8f); else Sfx.Play("close", .8f);
             if (where == "aqua") view.SetTank(g.Tank.f); if (go != null) go(where); sheetY = SheetH.ContainsKey(where) ? SheetH[where] : 0; Greet();
         }
