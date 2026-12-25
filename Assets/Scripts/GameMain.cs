@@ -7,6 +7,12 @@ namespace Haedamho
     public class GameMain : MonoBehaviour
     {
         static GameMain me;
+        // 자동 점검에서만 쓴다
+        public static GameMain Me { get { return me; } }
+        public SeaSim Sim { get { return sim; } }
+        public SeaView View { get { return view; } }
+        public bool bot; public float botX; public float Fps { get { return fps; } }
+
         SeaSim sim;
         SeaView view;
         Hud hud;
@@ -36,6 +42,10 @@ namespace Haedamho
             hud.press = delegate { sim.Press(); }; hud.release = delegate { sim.Release(); }; hud.home = delegate { sim.ToggleReturn(); }; hud.enter = delegate { sim.Enter(); };
             hud.next = delegate { sim.Next(); }; hud.auto = delegate { auto = !auto; };
             hud.quality = delegate { picked = true; view.Low = !view.Low; PlayerPrefs.SetInt("low", view.Low ? 1 : 0); PlayerPrefs.Save(); };
+            
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool(AutoCheck.Key, false)) gameObject.AddComponent<AutoCheck>();
+#endif
             hud.restart = delegate { auto = false; sim.Begin(SeaOptions.For(1, 1, 1, 100)); view.Snap(); };
         }
 
@@ -51,7 +61,7 @@ namespace Haedamho
             if (!key && keyHeld) sim.Release();
             keyHeld = key;
 
-            sim.inX = kx != 0 ? kx : hud.stick.value; sim.inAuto = auto;
+            sim.inX = bot ? botX : kx != 0 ? kx : hud.stick.value; sim.inAuto = auto;
             // 느린 기기에서도 규칙은 같은 간격으로 움직인다
             int n = Mathf.Max(1, Mathf.CeilToInt(dt / (1 / 60f) - .01f)); for (int i = 0; i < n; i++) sim.Step(dt / n);
             view.Draw(dt);
@@ -59,7 +69,7 @@ namespace Haedamho
             if (raw > 0) fps += (1 / raw - fps) * .05f;
             // 화질을 직접 고르지 않았고 오래 느리면 가벼운 화질로 바꾼다
             still += raw; slow = fps < 40 && still > 3 ? slow + raw : 0;
-            if (!picked && !view.Low && slow > 3) view.Low = true;
+            if (!bot && !picked && !view.Low && slow > 3) view.Low = true;
             hud.Refresh(auto, fps, view.Low);
         }
 

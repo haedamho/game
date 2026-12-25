@@ -2,6 +2,7 @@
 /Temp/
 /Obj/
 /Build/
+/Check/
 /Builds/
 /Logs/
 /UserSettings/
@@ -21,3 +22,4 @@
 .env*
 # PC에서 내려받는 파일
 /update.bat
+/check.bat

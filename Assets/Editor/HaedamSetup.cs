@@ -13,12 +13,15 @@ namespace Haedamho.EditorTools
     [InitializeOnLoad]
     public static class HaedamSetup
     {
-        const string ScenePath = "Assets/Scenes/Sea.unity", UrpPath = "Assets/Settings/HaedamURP.asset";
+        const string ScenePath = "Assets/Scenes/Sea.unity", UrpPath = "Assets/Settings/HaedamURP.asset", FlagPath = "Check/run.flag";
 
-        static HaedamSetup() { EditorApplication.delayCall += delegate { if (!File.Exists(ScenePath) && !EditorApplication.isPlayingOrWillChangePlaymode) Setup(); }; }
+        static HaedamSetup() { EditorApplication.delayCall += delegate { if (EditorApplication.isPlayingOrWillChangePlaymode) return; if (!File.Exists(ScenePath) && !Setup()) return; if (File.Exists(FlagPath)) { File.Delete(FlagPath); RunCheck(); } }; }
 
         [MenuItem("해담호/처음 설정 다시 하기")]
-        public static void Setup()
+        static void SetupMenu() { Setup(); }
+
+        // Unity를 다시 여는 중이면 false
+        static bool Setup()
         {
             Directory.CreateDirectory("Assets/Scenes"); Directory.CreateDirectory("Assets/Settings"); AssetDatabase.Refresh();
             PlayerSettings.companyName = "오상플레이"; PlayerSettings.productName = "해담호"; PlayerSettings.bundleVersion = "0.1.0";
@@ -36,8 +39,9 @@ namespace Haedamho.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             bool again = UseLegacyInput();
             AssetDatabase.SaveAssets();
-            if (again) { Debug.Log("해담호: 입력 방식을 바꿔서 Unity를 한 번 다시 열어요."); EditorApplication.OpenProject(Directory.GetCurrentDirectory()); return; }
+            if (again) { Debug.Log("해담호: 입력 방식을 바꿔서 Unity를 한 번 다시 열어요."); EditorApplication.OpenProject(Directory.GetCurrentDirectory()); return false; }
             Debug.Log("해담호: 처음 설정을 마쳤어요. 재생 버튼을 누르면 시작해요.");
+            return true;
         }
 
         // 터치와 키보드를 기본 입력 방식으로 받는다. 바꿨으면 true
@@ -61,6 +65,17 @@ namespace Haedamho.EditorTools
             a.msaaSampleCount = 4; a.supportsHDR = false; a.supportsCameraDepthTexture = false; a.supportsCameraOpaqueTexture = false;
             EditorUtility.SetDirty(a);
             GraphicsSettings.defaultRenderPipeline = a;
+        }
+
+        // 게임을 스스로 진행하면서 화면, 오류, 속도를 Check 폴더에 저장한다
+        [MenuItem("해담호/자동 점검")]
+        public static void RunCheck()
+        {
+            Directory.CreateDirectory("Check");
+            EditorSceneManager.OpenScene(ScenePath);
+            PlayModeWindow.SetCustomRenderingResolution(780, 1688, "해담호 점검");
+            SessionState.SetBool(AutoCheck.Key, true);
+            EditorApplication.isPlaying = true;
         }
 
         [MenuItem("해담호/안드로이드 시험용 APK 만들기")]
