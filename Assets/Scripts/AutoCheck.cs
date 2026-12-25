@@ -33,7 +33,7 @@ namespace Haedamho
         {
             UnityEditor.SessionState.EraseBool(Key);
             Directory.CreateDirectory(Dir); foreach (var f in Directory.GetFiles(Dir, "*.png")) File.Delete(f); File.Delete(Dir + "done.txt");
-            var g = GameMain.Me; g.bot = true; s = g.Sim;
+            Application.runInBackground = true; var g = GameMain.Me; g.bot = true; s = g.Sim;
             Line("Unity " + Application.unityVersion + ", " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType);
             Line("화면 " + Screen.width + "x" + Screen.height + ", 색 공간 " + QualitySettings.activeColorSpace + ", 그리기 방식 " + (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null ? "기본" : UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.name));
             foreach (var n in new[] { "HaedamSea", "HaedamSky", "HaedamModel", "HaedamFx" })
@@ -55,7 +55,7 @@ namespace Haedamho
             s.Press(); float t = 0; bool a = false, moved = false;
             while (s.mode == Mode.Pull && t < 90)
             {
-                t += Time.unscaledDeltaTime; bool want = s.ten < (s.lo + s.hi) / 2; if (want != s.held) { if (want) s.Press(); else s.Release(); }
+                t += Mathf.Min(.1f, Time.unscaledDeltaTime); bool want = s.ten < (s.lo + s.hi) / 2; if (want != s.held) { if (want) s.Press(); else s.Release(); }
                 if (!a && t > 2) { a = true; yield return Snap("줄다리기"); }
                 if (!moved && t > 5) { moved = true; yield return Snap("줄다리기 뒤쪽"); }
                 yield return null;
@@ -91,14 +91,14 @@ namespace Haedamho
 
         void Line(string v) { report.AppendLine(v); File.WriteAllText(Dir + "report.txt", report.ToString(), Encoding.UTF8); }
 
-        IEnumerator Until(System.Func<bool> ok, float max) { float t = 0; while (!ok() && t < max) { t += Time.unscaledDeltaTime; yield return null; } if (t >= max) Line("!! 기다린 상태가 오지 않음, 지금 " + s.mode); }
+        IEnumerator Until(System.Func<bool> ok, float max) { float t = 0; while (!ok() && t < max) { t += Mathf.Min(.1f, Time.unscaledDeltaTime); yield return null; } if (t >= max) Line("!! 기다린 상태가 오지 않음, 지금 " + s.mode); }
 
         IEnumerator Sail(System.Func<bool> ok, float max)
         {
             float t = 0;
             while (!ok() && t < max)
             {
-                t += Time.unscaledDeltaTime; float a = s.GoalAngle; GameMain.Me.botX = a > .05f ? -1 : a < -.05f ? 1 : 0;
+                t += Mathf.Min(.1f, Time.unscaledDeltaTime); float a = s.GoalAngle; GameMain.Me.botX = a > .05f ? -1 : a < -.05f ? 1 : 0;
                 if (s.mode == Mode.Sail) { if (s.GustWarning) s.Press(); else if (!s.inForward) s.Press(); }
                 yield return null;
             }
