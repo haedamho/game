@@ -1,6 +1,6 @@
 Shader "Haedam/Fx"
 {
-    // _Kind 0: 낚싯줄·비(색 그대로) 1: 물방울 2: 포인트 빛기둥 3: 마을 워프 물막
+    // _Kind 0: 낚싯줄·비(색 그대로) 1: 물방울 2: 포인트 빛기둥 3: 마을 워프 물막 4: 연기 5: 불꽃 6: 불똥 7: 공기 방울
     Properties { _Color ("Color", Color) = (1,1,1,1) _Kind ("Kind", Float) = 0 _K ("Strength", Float) = 1 }
     SubShader
     {
@@ -43,6 +43,18 @@ Shader "Haedam/Fx"
                     float s = 0.86 + 0.09 * sin(u.x * 75.4 + t * 1.3) + 0.05 * sin(u.x * 138.2 - t * 2.1);
                     float a = pow(max(1.0 - u.y, 1e-4), 2.6) * s * _K * smoothstep(0.0, 0.55, i.f);
                     return OutDisplay(float3(1.0, 0.76 + 0.12 * (1.0 - u.y), 0.22 + 0.2 * (1.0 - u.y)), pow(saturate(a), BEAM_POW));
+                }
+                if (_Kind > 3.5)
+                {
+                    float2 k = u * 2.0 - 1.0; float d = length(k);
+                    if (_Kind < 4.5) return OutDisplay(float3(0.82, 0.80, 0.78), pow(saturate(1.0 - d), 1.5) * _K);
+                    if (_Kind < 5.5)
+                    {
+                        float n = n2(float2(u.x * 3.0 + _K * 7.0, u.y * 2.5 - t * 3.2 + _K * 11.0)), w = (1.0 - u.y) * (0.75 + 0.5 * n) * smoothstep(0.0, 0.12, u.y), a = saturate((w - abs(k.x + (n - 0.5) * u.y * 0.9)) * 3.0);
+                        return Out(lerp(float3(3.2, 0.55, 0.04), float3(4.0, 2.3, 0.6), saturate(a * 1.4 - u.y * 0.9)), a * 0.9);
+                    }
+                    if (_Kind < 6.5) return Out(_Color.rgb * _Color.rgb * 2.6, pow(saturate(1.0 - d), 0.8));
+                    float ed = smoothstep(0.62, 0.95, d) * (1.0 - smoothstep(0.95, 1.0, d)); return OutDisplay(float3(0.75, 0.93, 1.0), ed * 0.55 + (1.0 - smoothstep(0.10, 0.22, length(k - float2(-0.35, 0.4)))) * 0.7);
                 }
                 float2 q = u * 2.0 - 1.0; float r = length(q), an = atan2(q.y, q.x + 1e-5);
                 float2 s = float2(cos(an + r * 4.0 - t * 0.9), sin(an + r * 4.0 - t * 0.9)) * r * 3.0;

@@ -3,12 +3,15 @@
 #define HAEDAM_COMMON
 #include "UnityCG.cginc"
 
-float _HTime, _HStorm, _HAmp, _HWake, _HRingO, _HFogK, _HExposure;
+float _HTime, _HStorm, _HAmp, _HWake, _HRingO, _HFogK, _HExposure, _HClose;
 float3 _HSun, _HDeep, _HLit, _HRip;
 float4 _HBoat, _HRing;
 float4 _HFish[3];
 float4 _HFishO;
 float4 _HReef[4];
+float4 _HLampP[4];   // 등불 위치(규칙 좌표), w 닿는 거리
+float4 _HLampC[4];   // 등불 색과 세기, w 줄어드는 정도
+float _HLampOn, _HUnder;
 
 float3 Flip(float3 p) { return float3(p.x, p.y, -p.z); }
 
@@ -53,6 +56,14 @@ float3 skyc(float3 d, float cl)
     return c;
 }
 
+// 물속에 어른거리는 빛
+float caust(float2 p)
+{
+    float t = _HTime * 0.5, a = 0.0;
+    p += 0.35 * float2(sin(p.y * 1.7 + t), cos(p.x * 1.5 - t));
+    a = abs(n2(p * 1.6 + t * 0.35) - n2(p * 1.6 + 7.0 - t * 0.3)); float b = abs(n2(p * 2.9 - t * 0.4) - n2(p * 2.9 + 3.0 + t * 0.35));
+    return pow(saturate(1.0 - 2.6 * a), 5.0) * 0.7 + pow(saturate(1.0 - 2.6 * b), 5.0) * 0.45;
+}
 float3 SRGBToLin(float3 c) { return lerp(c / 12.92, pow(max((c + 0.055) / 1.055, 1e-5), 2.4), step(0.04045, c)); }
 float3 LinToSRGB(float3 c) { return lerp(c * 12.92, 1.055 * pow(max(c, 1e-5), 1.0 / 2.4) - 0.055, step(0.0031308, c)); }
 

@@ -69,7 +69,7 @@ Shader "Haedam/Sea"
                 float dk = 0.0; [unroll] for (int k = 0; k < 3; k++) dk = max(dk, (1.0 - smoothstep(-0.08, 0.13, sfish(q + g * 0.5, _HFish[k]))) * _HFishO[k]);
                 body *= 1.0 - 0.80 * dk; F *= 1.0 - 0.45 * dk;
                 float3 c = lerp(body, refl, F);
-                float3 H = normalize(V + _HSun); c += float3(1.0, 0.88, 0.68) * pow(max(dot(N, H), 1e-4), 320.0) * 9.0 * (1.0 - storm);
+                float3 H = normalize(V + _HSun); c += float3(1.0, 0.88, 0.68) * pow(max(dot(N, H), 1e-4), 320.0) * 9.0 * (1.0 - 0.7 * _HClose) * (1.0 - storm);
 
                 // 거품: 파도, 뱃길, 뱃전, 암초
                 float fo = 0.0, tx = fb(q * 2.6 + float2(t * 0.15, 0.0)), tf = n2(q * 11.0 + t * 0.4);

@@ -1,4 +1,5 @@
-// 해담호 첫 시험판: 1낚시터 바다에서 배를 몰고, 낚고, 돌아온다.
+// 해담호: 마을에서 시작해 바다로 나가고, 낚고, 돌아온다.
+using System;
 using Haedamho.Sim;
 using UnityEngine;
 
@@ -11,13 +12,20 @@ namespace Haedamho
         public static GameMain Me { get { return me; } }
         public SeaSim Sim { get { return sim; } }
         public SeaView View { get { return view; } }
+        public TownView Town { get { return town; } }
+        public TownUi Ui { get { return ui; } }
+        public GameRules Rules { get { return rules; } }
+        public bool InTown { get { return inTown; } }
         public bool bot; public float botX; public float Fps { get { return fps; } }
 
+        GameRules rules;
         SeaSim sim;
         SeaView view;
+        TownView town;
         Hud hud;
-        bool auto, picked, keyHeld;
-        float fps = 60, slow, still;
+        TownUi ui;
+        bool auto, picked, keyHeld, inTown = true, ended;
+        float fps = 60, slow, still, clock, townTick;
 
         // 어느 장면에서 재생을 눌러도 게임이 시작된다
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -26,7 +34,11 @@ namespace Haedamho
         void Awake()
         {
             if (me != null && me != this) { Destroy(gameObject); return; }
-            me = this;
+            me = this; bool check = false;
+#if UNITY_EDITOR
+            check = UnityEditor.SessionState.GetBool(AutoCheck.Key, false);
+#endif
+            Store.Off = check;
             Application.targetFrameRate = 60; QualitySettings.vSyncCount = 0; Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Shader.SetGlobalFloat("_HExposure", 1);
 
@@ -34,45 +46,95 @@ namespace Haedamho
             var cg = new GameObject("카메라"); cg.transform.SetParent(transform, false); var cam = cg.AddComponent<Camera>(); cg.AddComponent<AudioListener>();
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.7f, .78f, .85f); cam.nearClipPlane = .1f; cam.farClipPlane = 4000; cam.fieldOfView = 56; cam.allowHDR = false;
 
-            sim = new SeaSim(System.Environment.TickCount); sim.Begin(SeaOptions.For(1, 1, 1, 100));
+            var data = Store.Load();
+#if UNITY_EDITOR
+            if (check) data = AutoCheck.Demo();
+#endif
+            rules = new GameRules(data, new System.Random(), delegate { return DateTime.Now; }); rules.Resume(); rules.TownTick();
+            sim = new SeaSim(Environment.TickCount); sim.roll = rules.Roll; sim.onCast = delegate { rules.UseBait(); }; sim.onCatch = Caught; sim.Begin(rules.Sea());
             view = new GameObject("바다 장면").AddComponent<SeaView>(); view.transform.SetParent(transform, false); view.cam = cam;
             picked = PlayerPrefs.HasKey("low"); view.Low = PlayerPrefs.GetInt("low", 0) == 1; view.Build(sim);
+            town = new GameObject("마을 장면").AddComponent<TownView>(); town.transform.SetParent(transform, false); town.cam = cam; town.Build();
 
-            hud = new GameObject("화면").AddComponent<Hud>(); hud.transform.SetParent(transform, false); hud.Build(sim);
+            hud = new GameObject("바다 글자").AddComponent<Hud>(); hud.transform.SetParent(transform, false); hud.Build(sim, rules);
             hud.press = delegate { sim.Press(); }; hud.release = delegate { sim.Release(); }; hud.home = delegate { sim.ToggleReturn(); }; hud.enter = delegate { sim.Enter(); };
-            hud.next = delegate { sim.Next(); }; hud.auto = delegate { auto = !auto; };
+            hud.next = delegate { sim.Next(); }; hud.auto = delegate { auto = !auto; }; hud.dex = delegate { sim.Release(); ui.OpenDex(); };
+            hud.homeAfter = delegate { sim.Next(); if (!sim.returning) sim.ToggleReturn(); };
+            hud.register = delegate { if (sim.current != null && rules.Register(sim.current.n, sim.current) == 0) { hud.registered = true; Save(); } };
+            hud.sunkOk = delegate { ui.Fade(delegate { ToTown(""); }); };
             hud.quality = delegate { picked = true; view.Low = !view.Low; PlayerPrefs.SetInt("low", view.Low ? 1 : 0); PlayerPrefs.Save(); };
-            
+
+            ui = new GameObject("마을 글자").AddComponent<TownUi>(); ui.transform.SetParent(transform, false); ui.Build(rules, town);
+            ui.save = Save; ui.depart = delegate { ui.Fade(ToSea); }; ui.go = GoPlace;
+            ToTown(""); ui.Lift();
 #if UNITY_EDITOR
-            if (UnityEditor.SessionState.GetBool(AutoCheck.Key, false)) gameObject.AddComponent<AutoCheck>();
+            if (check) gameObject.AddComponent<AutoCheck>();
 #endif
-            hud.restart = delegate { auto = false; sim.Begin(SeaOptions.For(1, 1, 1, 100)); view.Snap(); };
+        }
+
+        void Save() { if (rules.s.atSea) rules.s.dur = sim.dur; Store.Save(rules.s); }
+
+        void Caught(Fish f)
+        {
+            hud.registered = false; hud.levelT = rules.Take(f) > 0 ? 3.4f : 0; Save();
+        }
+
+        void GoPlace(string where) { bool cut = where == "aqua" || town.place == "aqua"; view.SetTown(true, where != "aqua", 1); town.Go(where, false); if (cut) ui.Lift(); }
+
+        void ToTown(string note)
+        {
+            inTown = true; auto = false; hud.ShowAll(false); ui.Show(true); view.SetTown(true, true, 1); town.Go("town", true); ui.Arrive(); if (note != "") ui.Toast(note, 3); Save();
+        }
+
+        void ToSea()
+        {
+            rules.TownTick(); rules.Depart(); inTown = false; ended = false; auto = false; hud.registered = false; hud.levelT = 0; ui.Show(false); town.Leave(); view.SetTown(false, true, rules.s.spot);
+            sim.Begin(rules.Sea()); view.Snap(); hud.ShowAll(true); Save();
         }
 
         void Update()
         {
-            float raw = Time.unscaledDeltaTime, dt = Mathf.Min(.05f, raw);
-            float kx = 0; bool key = false;
+            float raw = Time.unscaledDeltaTime, dt = Mathf.Min(.05f, raw); clock += dt;
 #if ENABLE_LEGACY_INPUT_MANAGER
-            kx = (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A) ? 1 : 0);
-            key = Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W);
+            if (Input.GetKeyDown(KeyCode.Escape)) ui.Back();
 #endif
-            if (key && !keyHeld) { if (sim.mode == Mode.Caught && sim.tm > .5f) sim.Next(); else sim.Press(); }
-            if (!key && keyHeld) sim.Release();
-            keyHeld = key;
-
-            sim.inX = bot ? botX : kx != 0 ? kx : hud.stick.value; sim.inAuto = auto;
-            // 느린 기기에서도 규칙은 같은 간격으로 움직인다
-            int n = Mathf.Max(1, Mathf.CeilToInt(dt / (1 / 60f) - .01f)); for (int i = 0; i < n; i++) sim.Step(dt / n);
-            view.Draw(dt);
+            if (inTown) TownStep(dt); else SeaStep(dt);
+            ui.Always(dt);
 
             if (raw > 0) fps += (1 / raw - fps) * .05f;
             // 화질을 직접 고르지 않았고 오래 느리면 가벼운 화질로 바꾼다
             still += raw; slow = fps < 40 && still > 3 ? slow + raw : 0;
             if (!bot && !picked && !view.Low && slow > 3) view.Low = true;
+        }
+
+        void TownStep(float dt)
+        {
+            townTick += dt; if (townTick > 5) { townTick = 0; float d = rules.s.dur; rules.TownTick(); if (rules.s.dur != d) { ui.Redraw(); Save(); } }
+            town.Draw(dt, clock); view.DrawTown(clock); ui.Tick(dt);
+        }
+
+        void SeaStep(float dt)
+        {
+            float kx = 0; bool key = false, hold = ui.DexOpen || ui.Fading;
+#if ENABLE_LEGACY_INPUT_MANAGER
+            kx = (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A) ? 1 : 0);
+            key = Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W);
+#endif
+            if (hold) key = false;
+            if (key && !keyHeld) { if (sim.mode == Mode.Caught && sim.tm > .5f) sim.Next(); else sim.Press(); }
+            if (!key && keyHeld) sim.Release();
+            keyHeld = key;
+
+            sim.inX = bot ? botX : kx != 0 ? kx : hud.stick.value; sim.inAuto = auto;
+            // 도감을 보는 동안 바다는 멈춘다. 느린 기기에서도 규칙은 같은 간격으로 움직인다
+            if (!ui.DexOpen) { int n = Mathf.Max(1, Mathf.CeilToInt(dt / (1 / 60f) - .01f)); for (int i = 0; i < n; i++) sim.Step(dt / n); view.Draw(dt); }
+
+            if (!ended && sim.mode == Mode.Arrive) { ended = true; rules.s.dur = sim.dur; string note = rules.Home(sim.reefHits); Store.Save(rules.s); ui.Fade(delegate { ToTown(note != "" ? note : "마을에 돌아왔어요"); }); }
+            if (!ended && sim.mode == Mode.Over) { ended = true; hud.sunkSafe = rules.s.lv <= 5; rules.Sink(out hud.sunkFish, out hud.sunkXp); Store.Save(rules.s); }
             hud.Refresh(auto, fps, view.Low);
         }
 
-        void OnApplicationPause(bool p) { if (p && sim != null) sim.Release(); }
+        void OnApplicationPause(bool p) { if (!p || rules == null) return; if (!inTown) sim.Release(); Save(); }
+        void OnApplicationQuit() { if (rules != null) Save(); }
     }
 }

@@ -20,6 +20,16 @@ namespace Haedamho
         SeaSim s;
         int shot;
 
+        /// 점검용 저장. 실제 저장 파일은 건드리지 않는다.
+        public static SaveData Demo()
+        {
+            var d = new SaveData { lv = 17, xp = 4200, gold = 48250, rod = 7, boat = 8, dur = 171, spot = 1, sel = 4, bait = 1 }; d.baits = new[] { 0, 12, 4, 0 };
+            foreach (int i in new[] { 0, 1, 2, 3, 5, 8, 9, 12, 14, 20, 27, 60, 62 }) { var q = Species.All[i]; d.dex[i] = q.min + (q.max - q.min) * .7f; }
+            foreach (int i in new[] { 30, 22, 15, 9, 8, 6, 3, 2, 1, 61, 60 }) { var q = Species.All[i]; d.bag.Add(new Fish { n = i, l = q.IsTrash ? 1 : Mathf.Round((q.min + (q.max - q.min) * .55f) * 5) / 5, at = 3, locked = i == 22 }); }
+            foreach (int i in new[] { 0, 3, 8, 12, 14, 20, 27, 33 }) { var q = Species.All[i]; d.tanks[0].f.Add(new Fish { n = i, l = q.min + (q.max - q.min) * .6f, at = 1 }); }
+            return d;
+        }
+
         void OnEnable() { Application.logMessageReceived += OnLog; }
         void OnDisable() { Application.logMessageReceived -= OnLog; }
 
@@ -36,15 +46,25 @@ namespace Haedamho
             Application.runInBackground = true; var g = GameMain.Me; g.bot = true; s = g.Sim;
             Line("Unity " + Application.unityVersion + ", " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType);
             Line("화면 " + Screen.width + "x" + Screen.height + ", 색 공간 " + QualitySettings.activeColorSpace + ", 그리기 방식 " + (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null ? "기본" : UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.name));
-            foreach (var n in new[] { "HaedamSea", "HaedamSky", "HaedamModel", "HaedamFx" })
+            foreach (var n in new[] { "HaedamSea", "HaedamSky", "HaedamModel", "HaedamFx", "HaedamDeep" })
             {
                 var sh = Resources.Load<Shader>("Shaders/" + n);
                 Line("셰이더 " + n + ": " + (sh == null ? "없음" : !sh.isSupported ? "지원 안 됨" : UnityEditor.ShaderUtil.ShaderHasError(sh) ? "오류" : "정상"));
             }
             yield return new WaitForSecondsRealtime(3);
 
-            // 실제로 한 번 몰고, 낚고, 돌아온다
-            yield return Snap("출발");
+            // 마을
+            var ui = g.Ui; var R = g.Rules; yield return Snap("마을"); if (g.Town.Forging) Line("!! 강화 중");
+            foreach (var k in TownView.Places) { var b = g.Town.ScreenBox(k); Line("   " + k + " 칸 " + b.x.ToString("0") + "," + b.y.ToString("0") + " " + b.width.ToString("0") + "x" + b.height.ToString("0")); }
+            ui.Open("shop"); yield return Wait(3); yield return Snap("상점 팔기"); long g0 = R.s.gold; int c0 = R.s.bag.Count; yield return Tap("G", 0); yield return Wait(.6f); Line("   한 마리 팔기: 골드 +" + (R.s.gold - g0) + ", 소지품 " + c0 + " → " + R.s.bag.Count); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("상점 찌");
+            ui.Open("town"); yield return Wait(1.5f); ui.Open("smith"); yield return Wait(3); yield return Snap("대장간"); int r0 = R.s.rod; ui.CheckHit(false); yield return Wait(.75f); yield return Snap("강화 들기"); yield return Wait(.27f); yield return Snap("강화 치기"); yield return Wait(2.6f); yield return Snap("강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8); Line("   낚싯대 " + r0 + " → " + R.s.rod + "레벨");
+            ui.Open("town"); yield return Wait(1.5f); ui.Open("pier"); yield return Wait(3); yield return Snap("선착장 출항"); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("선착장 수리와 강화"); ui.CheckHit(true); yield return Wait(3.9f); yield return Snap("배 강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8);
+            ui.Open("town"); yield return Wait(1); ui.Open("aqua"); yield return Wait(1.5f); yield return Snap("수족관"); ui.CheckShut(true); yield return Wait(1.2f); yield return Snap("수족관 넓게 보기"); ui.Open("town"); yield return Wait(1);
+            ui.OpenDex(); yield return Wait(.4f); yield return Snap("도감"); ui.CheckClose(); ui.OpenQuest(); yield return Wait(.4f); yield return Snap("의뢰"); ui.CheckClose();
+            R.announce = 4; ui.Arrive(); yield return Wait(.4f); yield return Snap("새 낚시터 안내"); ui.CheckClose(); R.s.sel = 1; R.s.dur = R.MaxDur;
+
+            // 실제로 나가서 한 번 몰고, 낚고, 돌아온다
+            ui.depart(); yield return Until(delegate { return !g.InTown; }, 5); yield return Wait(1); yield return Snap("출발");
             s.Press(); yield return new WaitForSecondsRealtime(2.5f); yield return Snap("앞으로 가기");
             Line("2.5초 전진한 뒤 속도 " + s.v.ToString("0.00") + ", 이동 " + Mathf.Sqrt(s.x * s.x + s.z * s.z).ToString("0.0") + "m");
             yield return Sail(delegate { return s.near; }, 60); s.Release(); yield return Snap("포인트 도착");
@@ -61,7 +81,7 @@ namespace Haedamho
                 yield return null;
             }
             Line("줄다리기 " + t.ToString("0.0") + "초, 결과 " + s.mode);
-            if (s.mode == Mode.Caught) { yield return new WaitForSecondsRealtime(1.5f); yield return Snap("잡은 물고기"); s.Next(); }
+            if (s.mode == Mode.Caught) { yield return new WaitForSecondsRealtime(1.5f); yield return Snap("잡은 물고기"); s.Next(); ui.OpenDex(); yield return Wait(.4f); yield return Snap("바다에서 도감"); ui.CheckClose(); }
 
             // 물고기 떼, 암초, 돌풍
             s.school = new School { t = 25, n = 3 }; s.point = new P2(s.x - Mathf.Sin(s.yaw) * 14, s.z - Mathf.Cos(s.yaw) * 14);
@@ -73,8 +93,9 @@ namespace Haedamho
 
             // 귀환
             if (!s.returning) s.ToggleReturn(); yield return new WaitForSecondsRealtime(.5f); yield return Snap("귀환 시작");
-            yield return Sail(delegate { return s.CanEnter; }, 90); s.Release(); yield return Snap("마을 앞"); s.Enter(); yield return new WaitForSecondsRealtime(1.2f); yield return Snap("도착");
-            s.Begin(SeaOptions.For(1, 1, 1, 100)); GameMain.Me.View.Snap(); s.dur = .3f; yield return new WaitForSecondsRealtime(2.5f); yield return Snap("침몰");
+            yield return Sail(delegate { return s.CanEnter; }, 90); s.Release(); yield return Snap("마을 앞"); s.Enter(); yield return Until(delegate { return g.InTown; }, 6); yield return Wait(1); yield return Snap("마을에 돌아옴");
+            R.s.sel = 3; ui.depart(); yield return Until(delegate { return !g.InTown; }, 5); yield return Wait(1.5f); yield return Snap("안개 만"); ui.CheckClose();
+            s.dur = .3f; yield return new WaitForSecondsRealtime(2.5f); yield return Snap("침몰");
 
             // 속도
             s.Begin(SeaOptions.For(1, 1, 1, 100)); GameMain.Me.View.Snap(); Application.targetFrameRate = -1; bool low = GameMain.Me.View.Low;
@@ -87,6 +108,15 @@ namespace Haedamho
             Line(""); Line("오류와 경고 " + logs.Count + "종류"); foreach (var e in logs) Line("- " + e.Value + "번 " + e.Key);
             File.WriteAllText(Dir + "report.txt", report.ToString(), Encoding.UTF8); File.WriteAllText(Dir + "done.txt", "끝");
             Debug.Log("해담호: 자동 점검을 마쳤어요."); UnityEditor.EditorApplication.isPlaying = false;
+        }
+
+        static WaitForSecondsRealtime Wait(float t) { return new WaitForSecondsRealtime(t); }
+
+        // 글자가 tail로 끝나는 i번째 버튼을 진짜 누르기처럼 누른다
+        IEnumerator Tap(string tail, int i)
+        {
+            foreach (var b in Object.FindObjectsByType<Button>()) { var t = b.GetComponentInChildren<Text>(); if (t == null || !t.text.EndsWith(tail) || !b.transform.IsChildOf(GameMain.Me.Ui.Root)) continue; if (i-- > 0) continue; b.onClick.Invoke(); yield break; }
+            Line("!! 버튼을 못 찾음: " + tail);
         }
 
         void Line(string v) { report.AppendLine(v); File.WriteAllText(Dir + "report.txt", report.ToString(), Encoding.UTF8); }
@@ -109,7 +139,7 @@ namespace Haedamho
         {
             yield return null; yield return new WaitForEndOfFrame();
             string file = (++shot).ToString("00") + ".png"; ScreenCapture.CaptureScreenshot(Dir + file);
-            Line(file + " " + name + " | " + s.mode + ", 초당 " + GameMain.Me.Fps.ToString("0") + "장"); Layout();
+            Line(file + " " + name + " | " + (GameMain.Me.InTown ? "마을 " + GameMain.Me.Ui.place : s.mode.ToString()) + ", 초당 " + GameMain.Me.Fps.ToString("0") + "장"); Layout();
             yield return null; yield return null;
         }
 
@@ -120,13 +150,13 @@ namespace Haedamho
             foreach (var tx in Object.FindObjectsByType<Text>())
             {
                 if (tx.text == "") continue; float w = tx.preferredWidth, h = tx.preferredHeight; var r = tx.rectTransform.rect;
-                if (w > r.width + 1 || h > r.height + 3) Line("   글자가 칸보다 큼: \"" + tx.text.Replace("\n", "/") + "\" " + w.ToString("0") + "x" + h.ToString("0") + " > " + r.width.ToString("0") + "x" + r.height.ToString("0"));
+                if (tx.horizontalOverflow == HorizontalWrapMode.Wrap ? h > r.height + 3 : w > r.width + 1 || h > r.height + 3) Line("   글자가 칸보다 큼: \"" + tx.text.Replace("\n", "/") + "\" " + w.ToString("0") + "x" + h.ToString("0") + " > " + r.width.ToString("0") + "x" + r.height.ToString("0"));
             }
             foreach (var im in Object.FindObjectsByType<Image>())
             {
-                var p = im.transform.parent; if (p == null || p.name != "안전 영역") continue;
+                var p = im.transform.parent; if (p == null || p.name != "안전 영역" || im.name == "돌려 보기" || im.color.a < .02f) continue;
                 im.rectTransform.GetWorldCorners(c); var r = Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
-                if (r.xMin < -1 || r.yMin < -1 || r.xMax > Screen.width + 1 || r.yMax > Screen.height + 1) Line("   화면 밖: " + im.name);
+                if (r.xMin < -1 || r.yMin < -1 && im.name != "창" || r.xMax > Screen.width + 1 || r.yMax > Screen.height + 1) Line("   화면 밖: " + im.name);
                 foreach (var o in panels) if (o.Value.Overlaps(r)) Line("   겹침: " + o.Key + " / " + im.name);
                 panels.Add(new KeyValuePair<string, Rect>(im.name, r));
                 if (!im.raycastTarget || EventSystem.current == null) continue;

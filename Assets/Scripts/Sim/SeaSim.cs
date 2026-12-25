@@ -85,8 +85,11 @@ namespace Haedamho.Sim
         public float cooldown;
 
         // 이번 출항에서 잡은 것
-        public Catch current;
-        public readonly List<Catch> bag = new List<Catch>();
+        public Fish current;
+        public readonly List<Fish> bag = new List<Fish>();
+        public Func<bool, Fish> roll;      // 무엇이 물었는지
+        public Action onCast;             // 찌를 던지는 순간
+        public Action<Fish> onCatch;      // 잡은 순간
         public readonly List<Burst> bursts = new List<Burst>();
 
         readonly Random rng;
@@ -219,16 +222,16 @@ namespace Haedamho.Sim
             float A = yaw + best;
             bob = new P2(cx - Sin(A) * D, cz - Cos(A) * D);
             bobDir = new P2(Sin(A), Cos(A));
-            mode = Mode.Fly; tm = 0;
+            mode = Mode.Fly; tm = 0; if (onCast != null) onCast();
         }
 
         void StartPull()
         {
             mode = Mode.Pull; ten = .45f; tenV = 0; held = true; tm = 0;
-            current = FishTable.Roll(opt.spot, opt.rodLevel, school != null, rng);
+            current = roll(school != null);
             bandPhase = R() * 6.283f; offTime = 0; edgeTime = 0;
             drift = driftTarget = NewDrift(); driftNext = 2 + 1.5f * R();
-            dist = 2 + 1.7f * (6 + 2 * (current.grade - 1));
+            dist = 2 + 1.7f * (6 + 2 * (current.FightGrade - 1));
             Band();
         }
 
@@ -237,7 +240,7 @@ namespace Haedamho.Sim
         // 초록 칸: 등급이 높을수록 좁고 빠르고, 낚싯대 레벨이 높을수록 쉽다
         void Band()
         {
-            int g = current == null ? 1 : current.grade, L = opt.rodLevel - 1;
+            int g = current == null ? 1 : current.FightGrade, L = opt.rodLevel - 1;
             float A = (.055f + .010f * (g - 1)) * (1 - .02f * L) * Math.Min(1, tm / 1.2f), s = (1.2f + .14f * (g - 1)) * (1 - .01f * L);
             float w = (.42f - .013f * (g - 1) + .015f * (opt.rodLevel / 5)) / 2;
             float c = .54f + A * (.72f * Sin(s * tm + bandPhase) + .28f * Sin(s * 1.73f * tm + 1.7f * bandPhase));
@@ -364,7 +367,7 @@ namespace Haedamho.Sim
 
         void StepPull(float dt)
         {
-            float hard = .75f + .08f * current.grade;
+            float hard = .75f + .08f * current.FightGrade;
             float run = hard * Sin(tm * 1.7f) * .26f + hard * Sin(tm * 3.1f) * .16f;
             if (tm >= driftNext) { driftTarget = NewDrift(); driftNext = tm + 2 + 1.5f * R(); }
             drift += (driftTarget - drift) * Math.Min(1, dt * 3);
@@ -378,7 +381,7 @@ namespace Haedamho.Sim
             if (ten <= 0 || ten >= 1) { ten = Clamp(ten, 0, 1); tenV = 0; edgeTime += dt; }
             else edgeTime = Math.Max(0, edgeTime - dt);
             if (edgeTime >= .5f) { Lose(ten <= 0 ? "줄이 느슨해 놓쳤어요" : "줄이 끊어졌어요"); return; }
-            if (dist <= 2) { mode = Mode.Caught; tm = 0; held = false; bag.Add(current); }
+            if (dist <= 2) { mode = Mode.Caught; tm = 0; held = false; bag.Add(current); if (onCatch != null) onCatch(current); }
         }
     }
 }

@@ -93,6 +93,21 @@ namespace Haedamho
             Snap();
         }
 
+        static readonly Vector3 SeaSun = new Vector3(.33f, .36f, -.87f), TownSun = new Vector3(.55f, .62f, .56f);
+        static readonly Vector3[] Deep = { new Vector3(.004f, .060f, .078f), new Vector3(.003f, .046f, .070f), new Vector3(.010f, .050f, .058f), new Vector3(.003f, .036f, .062f) }, Lit = { new Vector3(.012f, .150f, .160f), new Vector3(.009f, .115f, .135f), new Vector3(.020f, .100f, .105f), new Vector3(.007f, .088f, .112f) };
+
+        /// 마을에서는 바다와 하늘만 남긴다. water가 거짓이면 그것도 끈다(수족관).
+        public void SetTown(bool town, bool water, int spot)
+        {
+            foreach (Transform c in transform) if (c != sky && c != sea) c.gameObject.SetActive(!town);
+            sky.gameObject.SetActive(water); sea.gameObject.SetActive(water); int t = town ? 0 : (spot - 1) % 4;
+            Shader.SetGlobalVector("_HSun", (town ? TownSun : SeaSun).normalized); Shader.SetGlobalVector("_HDeep", town ? new Vector3(.003f, .040f, .078f) : Deep[t]); Shader.SetGlobalVector("_HLit", town ? new Vector3(.008f, .100f, .160f) : Lit[t]); Shader.SetGlobalFloat("_HFogK", t == 2 ? .0125f : .0021f);
+            if (!town) { cam.ResetProjectionMatrix(); fishModel = -1; if (fish != null) { Destroy(fish.gameObject); fish = null; } return; }
+            Shader.SetGlobalFloat("_HClose", 0); Shader.SetGlobalFloat(IdStorm, 0); Shader.SetGlobalFloat(IdAmp, .42f); Shader.SetGlobalFloat(IdWake, 0); Shader.SetGlobalFloat(IdRingO, 0); Shader.SetGlobalFloat(IdExp, 1); Shader.SetGlobalVector(IdRip, Vector4.zero); Shader.SetGlobalVector(IdFishO, Vector4.zero); Shader.SetGlobalVector(IdBoat, new Vector4(2.15f, 6.6f, 0, 0));
+            for (int i = 0; i < 4; i++) uReef[i] = new Vector4(0, 900, 1, 0); Shader.SetGlobalVectorArray(IdReef, uReef);
+        }
+        public void DrawTown(float t) { Shader.SetGlobalFloat(IdTime, t); var p = cam.transform.position; sky.position = p; sea.position = new Vector3(p.x, 0, p.z); }
+
         public void Snap() { camYaw = s.yaw; close = 0; drops.Clear(); s.bursts.Clear(); Draw(0, true); }
 
         static Material Mat(string shader) { return new Material(Resources.Load<Shader>("Shaders/" + shader)); }
@@ -266,17 +281,17 @@ namespace Haedamho
             if (q > .6f) camPos.y = Mathf.Max(camPos.y, Waves.Height(camPos.x, camPos.z, t, amp) + .85f);
             if (s.shake > 0) { float j = s.shake * .10f; camPos.x += Mathf.Sin(t * 47) * j; camPos.y += Mathf.Sin(t * 61) * j; }
             Vector3 up = U(camPos.x, camPos.y, camPos.z), ul = U(camLook.x, camLook.y, camLook.z);
-            cam.transform.position = up; cam.transform.rotation = Quaternion.LookRotation(ul - up, Vector3.up); cam.fieldOfView = 56 - 14 * q;
+            cam.transform.position = up; cam.transform.rotation = Quaternion.LookRotation(ul - up, Vector3.up); cam.fieldOfView = 56 - 14 * q; Shader.SetGlobalFloat("_HClose", q);
             sky.position = up; sea.position = new Vector3(up.x, 0, up.z); islands.position = U(s.x * .985f, 0, s.z * .985f);
         }
 
         void DrawFish()
         {
             bool on = s.mode == Mode.Caught && s.current != null;
-            if (on && fishModel != s.current.model)
+            if (on && fishModel != s.current.n)
             {
                 if (fish != null) Destroy(fish.gameObject);
-                fishModel = s.current.model; fish = Models.Make("fish" + fishModel.ToString("00"), transform).transform; fish.localScale = Vector3.one * .64f;
+                fishModel = s.current.n; fish = Models.Make("fish" + fishModel.ToString("00"), transform).transform; fish.localScale = Vector3.one * .64f;
             }
             if (fish == null) return;
             fish.gameObject.SetActive(on);

@@ -11,12 +11,12 @@ namespace Haedamho
         static readonly Dictionary<string, KeyValuePair<Mesh, Material[]>> cache = new Dictionary<string, KeyValuePair<Mesh, Material[]>>();
         static Shader shader;
 
-        public static GameObject Make(string name, Transform parent, bool flat = false)
+        public static GameObject Make(string name, Transform parent, bool flat = false, bool keep = false)
         {
             var go = new GameObject(name);
             if (parent != null) go.transform.SetParent(parent, false);
             KeyValuePair<Mesh, Material[]> m;
-            if (!cache.TryGetValue(name, out m) || m.Key == null) cache[name] = m = Load(name, flat);
+            if (!cache.TryGetValue(name, out m) || m.Key == null) cache[name] = m = Load(name, flat, keep);
             if (m.Key == null) return go;
             go.AddComponent<MeshFilter>().sharedMesh = m.Key;
             var r = go.AddComponent<MeshRenderer>();
@@ -26,7 +26,7 @@ namespace Haedamho
             return go;
         }
 
-        static KeyValuePair<Mesh, Material[]> Load(string name, bool flat)
+        static KeyValuePair<Mesh, Material[]> Load(string name, bool flat, bool keep)
         {
             var ta = Resources.Load<TextAsset>("HM/" + name);
             if (ta == null)
@@ -36,8 +36,8 @@ namespace Haedamho
             }
             if (shader == null) shader = Resources.Load<Shader>("Shaders/HaedamModel");
             byte[] b = ta.bytes;
-            int o = 4, parts = BitConverter.ToInt32(b, o); o += 4;
-            var P = new List<Vector3>(); var N = new List<Vector3>(); var U = new List<Vector2>(); var M = new List<Vector2>(); var C = new List<Color32>();
+            bool two = b[3] == (byte)'2'; int o = 4, parts = BitConverter.ToInt32(b, o); o += 4;
+            var P = new List<Vector3>(); var N = new List<Vector3>(); var U = new List<Vector2>(); var M = new List<Vector4>(); var C = new List<Color32>();
             var tris = new List<int[]>(); var mats = new List<Material>();
             for (int k = 0; k < parts; k++)
             {
@@ -50,7 +50,8 @@ namespace Haedamho
                 for (int i = 0; i < nv; i++, o += 3) N.Add(new Vector3((sbyte)b[o] / 127f, (sbyte)b[o + 1] / 127f, (sbyte)b[o + 2] / 127f));
                 for (int i = 0; i < nv; i++, o += 8) U.Add(new Vector2(BitConverter.ToSingle(b, o), BitConverter.ToSingle(b, o + 4)));
                 for (int i = 0; i < nv; i++, o += 4) C.Add(new Color32(b[o], b[o + 1], b[o + 2], b[o + 3]));
-                for (int i = 0; i < nv; i++, o += 2) M.Add(new Vector2(b[o] / 255f, b[o + 1] / 255f));
+                if (two) for (int i = 0; i < nv; i++, o += 4) M.Add(new Vector4(b[o] / 255f, b[o + 1] / 255f, b[o + 2] / 255f, b[o + 3] / 255f));
+                else for (int i = 0; i < nv; i++, o += 2) M.Add(new Vector4(b[o] / 255f, b[o + 1] / 255f, 1, 0));
                 var ix = new int[ni]; bool wide = nv > 65535;
                 for (int i = 0; i < ni; i++, o += wide ? 4 : 2) ix[i] = first + (wide ? BitConverter.ToInt32(b, o) : BitConverter.ToUInt16(b, o));
                 tris.Add(ix);
@@ -66,8 +67,21 @@ namespace Haedamho
             mesh.subMeshCount = tris.Count;
             for (int i = 0; i < tris.Count; i++) mesh.SetTriangles(tris[i], i);
             mesh.RecalculateBounds();
-            mesh.UploadMeshData(true);
+            if (!keep) mesh.UploadMeshData(true);
             return new KeyValuePair<Mesh, Material[]>(mesh, mats.ToArray());
+        }
+
+        /// 사람의 자세들. 점 순서는 모델과 같다.
+        public static bool Poses(string name, out Vector3[][] P, out Vector3[][] N)
+        {
+            P = N = null; var ta = Resources.Load<TextAsset>("HM/" + name + "_pose"); if (ta == null) return false; var b = ta.bytes; int k = BitConverter.ToInt32(b, 4), nv = BitConverter.ToInt32(b, 8), o = 12; Vector3 lo = V3(b, o), sz = V3(b, o + 12) / 65535f; o += 24; P = new Vector3[k][]; N = new Vector3[k][];
+            for (int q = 0; q < k; q++)
+            {
+                var p = P[q] = new Vector3[nv]; var n = N[q] = new Vector3[nv];
+                for (int i = 0; i < nv; i++, o += 6) p[i] = new Vector3(lo.x + BitConverter.ToUInt16(b, o) * sz.x, lo.y + BitConverter.ToUInt16(b, o + 2) * sz.y, lo.z + BitConverter.ToUInt16(b, o + 4) * sz.z);
+                for (int i = 0; i < nv; i++, o += 3) n[i] = new Vector3((sbyte)b[o] / 127f, (sbyte)b[o + 1] / 127f, (sbyte)b[o + 2] / 127f);
+            }
+            return true;
         }
 
         static Vector3 V3(byte[] b, int o)

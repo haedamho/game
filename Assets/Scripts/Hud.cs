@@ -7,48 +7,39 @@ using UnityEngine.UI;
 
 namespace Haedamho
 {
-    public class Hud : MonoBehaviour
+    public class Hud : UiBase
     {
-        static readonly Color Dark = new Color32(7, 20, 28, 230), Cream = new Color32(244, 241, 232, 255), Ink = new Color32(16, 48, 61, 255), Gold = new Color32(255, 200, 61, 255),
-            Green = new Color32(94, 214, 138, 255), Red = new Color32(255, 107, 87, 255), Sky = new Color32(127, 228, 255, 255);
-
         public Stick stick;
-        public Action press, release, home, enter, next, restart, auto, quality;
+        public Action press, release, home, enter, next, homeAfter, sunkOk, auto, quality, dex, register;
+        public string flash = ""; public float flashT;      // 잠깐 뜨는 글
+        public float levelT;                                 // 레벨업 표시가 남은 시간
+        public bool registered;                              // 방금 도감에 등록했는지
+        public int sunkFish, sunkXp; public bool sunkSafe;
 
-        SeaSim s;
-        Font font;
-        Sprite round, circle, ring, arrowSprite;
-        RectTransform root, durFill, tenBand, tenMark, powFill, arrow;
-        GameObject bagG, distG, top, guide, tension, bite, warn, msg, tip, auton, act, gauge, card, end, enterB, title;
-        Text durT, bagT, homeT, guideT, tenT, distT, warnT, msgT, tipT, autoT, actT, cardT, cardS, endT, endS, fpsT, qualT;
+        SeaSim s; GameRules g;
+        Text placeT, baitT, lvlT, cGrade, cLen, cXp, cLv, cPay, cDex, cQuest; RectTransform cBar; GameObject baitB, dexB, regB, lvl, qualB; RawImage baitP; int baitShown = -1;
+        RectTransform durFill, tenBand, tenMark, powFill, arrow;
+        GameObject bagG, distG, top, guide, tension, bite, warn, msg, tip, auton, act, gauge, card, end, enterB;
+        Text durT, bagT, homeT, guideT, tenT, distT, warnT, msgT, tipT, autoT, actT, cardT, endT, endS, qualT;
         Image durI, actI, actE, autoI, arrowI, riskI;
-        Rect safe;
 
-        public void Build(SeaSim sim)
+        public void Build(SeaSim sim, GameRules rules)
         {
-            s = sim;
-            font = Resources.Load<Font>("Fonts/NanumGothic-Bold");
-            if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            round = RoundSprite(); circle = CircleSprite(); ring = RingSprite(); arrowSprite = ArrowSprite();
-
-            if (EventSystem.current == null) { var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)); es.transform.SetParent(transform, false); }
-            // 스페이스가 마지막에 누른 버튼까지 같이 누르지 않게
-            if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = false;
-            var cv = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); cv.transform.SetParent(transform, false);
-            var canvas = cv.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var sc = cv.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(390, 760); sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            root = Box("안전 영역", (RectTransform)cv.transform, 0, 0, 1, 1); Fill(root);
+            s = sim; g = rules;
+            MakeCanvas("바다 화면", 0);
 
             // 위: 내구도 / 잡은 수, 화질, 귀환
             top = Panel("위", root, new Vector2(.5f, 1), 0, -12, 358, 54, Dark).gameObject;
-            Label(top.transform, "1. 마을 앞바다 · 배 내구도", 14, Color.white, TextAnchor.MiddleLeft, 14, 26, 220, 20);
+            placeT = Label(top.transform, "", 14, Color.white, TextAnchor.MiddleLeft, 14, 26, 220, 20);
             durT = Label(top.transform, "", 14, Color.white, TextAnchor.MiddleRight, 224, 26, 120, 20);
             var bar = Panel("막대", top.transform, new Vector2(0, 0), 14, 10, 330, 9, new Color(1, 1, 1, .25f), 4.5f);
             durI = Panel("남은 내구도", bar, new Vector2(0, 0), 0, 0, 330, 9, Green, 4.5f).GetComponent<Image>(); durFill = (RectTransform)durI.transform;
             var bagP = Panel("잡은 수", root, new Vector2(0, 1), 16, -74, 60, 44, Dark); bagT = Label(bagP, "", 14, Color.white, TextAnchor.MiddleCenter, 0, 0, 60, 44); bagG = bagP.gameObject;
             homeT = Button("귀환", root, new Vector2(1, 1), -16, -74, 80, 44, Cream, Ink, 14, delegate { if (home != null) home(); });
-            qualT = Button("화질", root, new Vector2(0, 1), 84, -74, 100, 44, Dark, Color.white, 13, delegate { if (quality != null) quality(); });
-            fpsT = Label(root, "", 12, Color.white, TextAnchor.MiddleLeft, 0, 0, 70, 44); Place(fpsT.rectTransform, new Vector2(0, 1), 194, -74, 70, 44); fpsT.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, .7f);
+            baitT = Button("찌", root, new Vector2(0, 1), 82, -74, 112, 44, Dark, Color.white, 13, delegate { if (!g.NextBait()) { flash = "찌는 상점에서 살 수 있어요"; flashT = 2.2f; } }); baitB = baitT.transform.parent.gameObject; baitT.rectTransform.anchoredPosition = new Vector2(32, 0); baitT.rectTransform.sizeDelta = new Vector2(76, 44); baitT.alignment = TextAnchor.MiddleLeft;
+            baitP = BaitPic(baitB.transform, 0, new Vector2(0, .5f), 5, 0, 26);
+            dexB = Button("도감", root, new Vector2(0, 1), 200, -74, 56, 44, Dark, Color.white, 14, delegate { if (dex != null) dex(); }).transform.parent.gameObject;
+            qualT = Button("화질", root, new Vector2(1, 1), -16, -126, 104, 38, new Color32(7, 20, 28, 170), Color.white, 12, delegate { if (quality != null) quality(); }); qualB = qualT.transform.parent.gameObject;
 
             guide = Panel("안내", root, new Vector2(0, 1), 16, -126, 190, 38, Dark).gameObject;
             var ar = new GameObject("화살표", typeof(RectTransform), typeof(Image)); ar.transform.SetParent(guide.transform, false); arrow = (RectTransform)ar.transform; arrowI = ar.GetComponent<Image>(); arrowI.sprite = arrowSprite; arrowI.raycastTarget = false;
@@ -81,29 +72,41 @@ namespace Haedamho
             enterB = Button("마을로 들어가기", root, new Vector2(1, 0), -16, 176, 134, 44, Color.white, Ink, 14, delegate { if (enter != null) enter(); }).transform.parent.gameObject;
             gauge = Panel("던지는 힘", root, new Vector2(1, 0), -146, 48, 16, 108, Dark, 8).gameObject; powFill = Panel("힘", gauge.transform, new Vector2(0, 0), 3, 3, 10, 0, Gold, 5); Ring(st, 128); Ring(a, 116); actE = a.Find("테두리").GetComponent<Image>();
 
-            // 잡은 물고기, 끝난 화면
-            card = Panel("잡은 물고기", root, new Vector2(.5f, 0), 0, 40, 340, 170, Cream, 20).gameObject; cardT = Label(card.transform, "", 24, Ink, TextAnchor.MiddleCenter, 0, 112, 340, 36); cardS = Label(card.transform, "", 15, Ink, TextAnchor.MiddleCenter, 0, 84, 340, 24);
-            Button("계속 낚시하기", card.transform, new Vector2(.5f, 0), 0, 18, 300, 50, Ink, Color.white, 16, delegate { if (next != null) next(); });
-            end = Panel("끝", root, new Vector2(.5f, .5f), 0, 0, 330, 300, Cream, 22).gameObject; endT = Label(end.transform, "", 24, Ink, TextAnchor.MiddleCenter, 0, 238, 330, 40); endS = Label(end.transform, "", 15, Ink, TextAnchor.UpperCenter, 15, 84, 300, 146);
-            Button("다시 출항하기", end.transform, new Vector2(.5f, 0), 0, 20, 290, 50, Ink, Color.white, 16, delegate { if (restart != null) restart(); });
-            end.GetComponent<RectTransform>().pivot = new Vector2(.5f, .5f);
+            // 레벨업, 잡은 물고기, 침몰
+            lvl = Panel("레벨업", root, new Vector2(.5f, 1), 0, -200, 230, 56, Gold, 18).gameObject; lvlT = Label(lvl.transform, "", 21, OnGold, TextAnchor.MiddleCenter, 0, 0, 230, 56);
+            var c = Panel("잡은 물고기", root, new Vector2(.5f, 0), 0, 24, 358, 344, Cream, 20); card = c.gameObject;
+            cGrade = Label(c, "", 13, new Color32(138, 92, 0, 255), TextAnchor.MiddleLeft, 20, 304, 200, 22); cardT = Label(c, "", 24, Ink, TextAnchor.MiddleLeft, 20, 270, 230, 34); cLen = Label(c, "", 17, Ink, TextAnchor.MiddleRight, 218, 270, 120, 34);
+            regB = Button("도감에 등록하기 (이 물고기를 써요)", c, Vector2.zero, 20, 220, 318, 42, Color.white, Ink, 14, delegate { if (register != null) register(); }).transform.parent.gameObject;
+            Label(c, "경험치", 14, Sub, TextAnchor.MiddleLeft, 20, 188, 120, 22); cXp = Label(c, "", 14, Ink, TextAnchor.MiddleRight, 138, 188, 200, 22);
+            cLv = Label(c, "", 12, Sub, TextAnchor.MiddleLeft, 20, 166, 60, 18); var xb = Panel("경험치 막대", c, Vector2.zero, 74, 171, 264, 8, Line, 4); cBar = Panel("경험치", xb, Vector2.zero, 0, 0, 10, 8, Ink, 4);
+            Label(c, "팔면 받는 골드", 14, Sub, TextAnchor.MiddleLeft, 20, 138, 140, 22); cPay = Label(c, "", 14, Ink, TextAnchor.MiddleRight, 138, 138, 200, 22);
+            Label(c, "도감", 14, Sub, TextAnchor.MiddleLeft, 20, 112, 120, 22); cDex = Label(c, "", 14, Ink, TextAnchor.MiddleRight, 138, 112, 200, 22);
+            cQuest = Label(c, "", 12, new Color32(138, 92, 0, 255), TextAnchor.MiddleLeft, 20, 86, 318, 20);
+            Button("계속 낚시", c, Vector2.zero, 20, 20, 200, 52, Gold, OnGold, 16, delegate { if (next != null) next(); }); Button("귀환하기", c, Vector2.zero, 230, 20, 108, 52, Soft, Ink, 15, delegate { if (homeAfter != null) homeAfter(); });
+            var ed = Panel("끝", root, new Vector2(.5f, .5f), 0, 0, 330, 236, Cream, 22); end = ed.gameObject; endT = Label(ed, "배가 가라앉았어요", 23, Ink, TextAnchor.MiddleCenter, 0, 178, 330, 40); endS = Label(ed, "", 15, Ink, TextAnchor.UpperCenter, 20, 84, 290, 88); endS.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Button("마을로 돌아가기", ed, new Vector2(.5f, 0), 0, 20, 290, 50, Ink, Color.white, 16, delegate { if (sunkOk != null) sunkOk(); });
         }
+
+        int Trip { get { int n = 0; foreach (var f in g.s.bag) if (f.trip) n++; return n; } }
+        public void ShowAll(bool on) { root.gameObject.SetActive(on); }
 
         public void Refresh(bool autoOn, float fps, bool low)
         {
-            if (safe != Screen.safeArea) { safe = Screen.safeArea; root.anchorMin = new Vector2(safe.xMin / Screen.width, safe.yMin / Screen.height); root.anchorMax = new Vector2(safe.xMax / Screen.width, safe.yMax / Screen.height); root.offsetMin = root.offsetMax = Vector2.zero; }
-            bool sail = s.mode == Mode.Sail, w = s.GustWarning, caught = s.mode == Mode.Caught, over = s.mode == Mode.Over || s.mode == Mode.Arrive, play = !caught && !over;
+            FitSafe();
+            if (flashT > 0) flashT -= Time.unscaledDeltaTime; if (levelT > 0) levelT -= Time.unscaledDeltaTime;
+            bool sail = s.mode == Mode.Sail, w = s.GustWarning, caught = s.mode == Mode.Caught, over = s.mode == Mode.Over, play = !caught && !over && s.mode != Mode.Arrive;
             float q = Mathf.Clamp01(s.dur / s.opt.maxDur);
             Set(durT, Mathf.CeilToInt(s.dur) + " / " + Mathf.RoundToInt(s.opt.maxDur)); durFill.sizeDelta = new Vector2(330 * q, 9); durI.color = q < .25f ? Red : q < .5f ? Gold : Green;
-            Set(bagT, s.bag.Count + "마리"); Set(fpsT, "초당 " + Mathf.RoundToInt(fps) + "장"); Set(qualT, low ? "화질 가볍게" : "화질 높게");
+            Set(placeT, s.opt.spot + ". " + GameRules.SpotName[s.opt.spot] + " · 배 내구도"); Set(bagT, Trip + "마리"); Set(qualT, Mathf.RoundToInt(fps) + "장 · " + (low ? "가볍게" : "높게"));
+            int bk = g.s.bait; Set(baitT, GameRules.BaitName[bk] + (bk > 0 ? " " + g.s.baits[bk] : "")); if (bk != baitShown) { baitShown = bk; baitP.uvRect = new Rect(bk * .25f, 0, .25f, 1); }
             Show(homeT.transform.parent.gameObject, sail); Set(homeT, s.returning ? "귀환 취소" : "귀환");
-            bool g = sail && !w && !s.near; Show(guide, g);
-            if (g)
+            bool gd = sail && !w && !s.near; Show(guide, gd);
+            if (gd)
             {
                 arrow.localRotation = Quaternion.Euler(0, 0, s.GoalAngle * Mathf.Rad2Deg); arrowI.color = s.returning ? Sky : s.school != null ? new Color32(255, 157, 77, 255) : (Color)Gold;
                 Set(guideT, (s.returning ? "마을 워프 " : s.school != null ? "물고기 떼 " : "낚시 포인트 ") + Mathf.RoundToInt(s.GoalDistance) + "m" + (s.school != null && !s.returning ? " · " + Mathf.CeilToInt(s.school.t) + "초" : ""));
             }
-            bool pull = s.mode == Mode.Pull; Show(tension, pull); Show(distG, pull); Show(bagG, play && !pull); Show(qualT.transform.parent.gameObject, play && !pull); Show(fpsT.gameObject, play && !pull); Show(top, play);
+            bool pull = s.mode == Mode.Pull; Show(tension, pull); Show(distG, pull); Show(bagG, play && !pull); Show(baitB, play && !pull); Show(dexB, play && !pull); Show(qualB, play && !pull); Show(top, play);
             if (s.mode == Mode.Pull)
             {
                 tenBand.anchoredPosition = new Vector2(326 * s.lo, 0); tenBand.sizeDelta = new Vector2(326 * (s.hi - s.lo), 20); tenMark.anchoredPosition = new Vector2(326 * Mathf.Clamp(s.ten, .01f, .99f), -6);
@@ -111,7 +114,8 @@ namespace Haedamho
                 Set(tenT, s.offTime > 2 ? "놓치기 직전이에요" : s.offTime > .8f ? "벗어났어요" : s.ten < s.lo ? "느슨해요" : s.ten > s.hi ? "너무 팽팽해요" : "좋아요"); Set(distT, Mathf.CeilToInt(s.dist) + "m");
             }
             Show(bite, s.mode == Mode.Bite); Show(warn, w); if (w) Set(warnT, "돌풍 " + Mathf.Max(1, Mathf.CeilToInt(3 - s.gustClock)) + "초 전");
-            Show(msg, play && !w && s.msg != ""); if (s.msg != "") Set(msgT, s.msg);
+            string ms = s.msg != "" ? s.msg : flashT > 0 ? flash : ""; Show(msg, play && !w && ms != "" && levelT <= 0); if (ms != "") Set(msgT, ms);
+            Show(lvl, caught && levelT > 0); if (levelT > 0) Set(lvlT, g.s.lv + "레벨이 됐어요!");
             string t = !play || w ? "" : sail ? (s.near ? (s.school != null ? "물고기 떼예요! " + s.school.n + "마리까지 금방 물어요" : "물고기가 보여요") : s.returning ? "워프 10m 안에서 마을로 들어갈 수 있어요" : autoOn ? "방향만 조종하세요" : "누르고 있으면 계속 나아가요")
                 : s.mode == Mode.Aim ? "손을 떼면 날아가요" : s.mode == Mode.Wait ? "찌가 가라앉을 때까지 기다리세요" : s.mode == Mode.Pull ? "누르면 오른쪽, 떼면 왼쪽 · 초록 칸을 따라가세요" : "";
             bool aim = s.mode == Mode.Aim; bool tp = t != "" && !(s.CanEnter && !s.near); Show(tip, tp); Set(tipT, t); if (tp) { var tr = (RectTransform)tip.transform; tr.sizeDelta = new Vector2(tipT.preferredWidth + 30, 34); tipT.rectTransform.sizeDelta = tr.sizeDelta; } Show(gauge, aim); if (aim) powFill.sizeDelta = new Vector2(10, 102 * s.power);
@@ -119,55 +123,15 @@ namespace Haedamho
             Show(act, play); Show(enterB, s.CanEnter && !s.near);
             Set(actT, w ? "닻\n내리기" : sail ? (s.near ? "찌\n던지기" : "앞으로\n가기") : aim ? "떼면\n던지기" : s.mode == Mode.Bite ? "지금\n당기기" : s.mode == Mode.Wait || s.mode == Mode.Fly ? "기다리기" : "당기기");
             bool hot = w || (sail && s.near) || aim || s.mode == Mode.Bite || s.mode == Mode.Pull; actI.color = hot ? Gold : Dark; actE.color = hot ? Color.white : new Color(1, 1, 1, .75f); actT.color = hot ? new Color32(43, 32, 0, 255) : (Color32)Color.white;
-            Show(card, caught && s.tm > .5f); if (caught && s.current != null) { Set(cardT, s.current.name); Set(cardS, s.current.grade + "등급 " + FishTable.GradeName[s.current.grade] + " · " + s.current.length.ToString("0.0") + "cm"); }
-            Show(end, over && s.tm > .6f);
-            if (over)
+            Show(card, caught && s.tm > .5f);
+            if (caught && s.current != null)
             {
-                Set(endT, s.mode == Mode.Over ? "배가 침몰했어요" : "마을에 돌아왔어요"); string l = "";
-                if (s.mode == Mode.Over) l = "이번에 잡은 " + s.bag.Count + "마리를 잃었어요";
-                else { l = "이번에 잡은 물고기 " + s.bag.Count + "마리"; for (int i = 0; i < Mathf.Min(6, s.bag.Count); i++) l += "\n" + s.bag[i].name + " " + s.bag[i].length.ToString("0.0") + "cm"; if (s.bag.Count > 6) l += "\n그 밖에 " + (s.bag.Count - 6) + "마리"; }
-                Set(endS, l);
+                var f = s.current; var b = f.S; Set(cGrade, b.IsTrash ? "쓰레기" : b.grade + "등급 " + GameRules.GradeName[b.grade]); Set(cardT, b.name); Set(cLen, b.IsTrash ? "" : f.l.ToString("0.0") + "cm");
+                bool has = g.s.dex[f.n] > 0; Show(regB, !has && !registered); Set(cXp, "+" + ((int)g.XpOf(f)).ToString("#,0")); double nd = GameRules.Need(g.s.lv); Set(cLv, "Lv." + g.s.lv); cBar.sizeDelta = new Vector2(Mathf.Max(8, 264 * Mathf.Clamp01((float)(g.s.xp / nd))), 8);
+                int us; double p = g.SellSum(new[] { f }, out us); Set(cPay, registered ? "도감에 넣었어요" : p.ToString("#,0") + (us > 0 ? " (이벤트 2배)" : "")); Set(cDex, registered ? "방금 등록했어요" : has ? "등록했어요" : "아직 없어요"); Set(cQuest, g.QuestLine(f));
             }
+            Show(end, over && s.tm > .8f);
+            if (over) Set(endS, sunkSafe ? (sunkFish > 0 ? "이번에 잡은 " + sunkFish + "마리를 놓쳤어요. " : "") + "5레벨까지는 초보자 보호로 경험치는 그대로이고, 배는 말끔히 고쳐 드려요." : (sunkFish > 0 ? "이번에 잡은 " + sunkFish + "마리를 놓치고 " : "") + "경험치 " + sunkXp.ToString("#,0") + "을 잃었어요.");
         }
-
-        static void Set(Text t, string v) { if (t.text != v) t.text = v; }
-        static void Show(GameObject g, bool on) { if (g.activeSelf != on) g.SetActive(on); }
-
-        static RectTransform Box(string n, Transform p, float x, float y, float w, float h) { var g = new GameObject(n, typeof(RectTransform)); g.transform.SetParent(p, false); return (RectTransform)g.transform; }
-        static void Fill(RectTransform r) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
-        // 기준점과 같은 쪽 모서리에서 x, y만큼
-        static void Place(RectTransform r, Vector2 anchor, float x, float y, float w, float h) { r.anchorMin = r.anchorMax = r.pivot = anchor; r.anchoredPosition = new Vector2(x, y); r.sizeDelta = new Vector2(w, h); }
-
-        RectTransform Panel(string n, Transform p, Vector2 anchor, float x, float y, float w, float h, Color c, float radius = 12)
-        {
-            var r = Box(n, p, 0, 0, w, h); Place(r, anchor, x, y, w, h); var i = r.gameObject.AddComponent<Image>(); i.sprite = round; i.type = Image.Type.Sliced; i.pixelsPerUnitMultiplier = 24f / radius; i.color = c; i.raycastTarget = false; return r;
-        }
-        RectTransform Round(string n, Transform p, Vector2 anchor, float x, float y, float d, Color c)
-        {
-            var r = Box(n, p, 0, 0, d, d); Place(r, anchor, x, y, d, d); var i = r.gameObject.AddComponent<Image>(); i.sprite = circle; i.color = c; i.raycastTarget = false; return r;
-        }
-        // 둥근 버튼의 흰 테두리
-        void Ring(RectTransform p, float d) { var r = Round("테두리", p, Vector2.zero, 0, 0, d, new Color(1, 1, 1, .75f)); r.GetComponent<Image>().sprite = ring; }
-        Text Label(Transform p, string v, int size, Color c, TextAnchor al, float x, float y, float w, float h)
-        {
-            var r = Box("글자", p, 0, 0, w, h); Place(r, Vector2.zero, x, y, w, h); var t = r.gameObject.AddComponent<Text>(); t.font = font; t.fontSize = size; t.color = c; t.alignment = al; t.text = v; t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; return t;
-        }
-        Text Button(string v, Transform p, Vector2 anchor, float x, float y, float w, float h, Color bg, Color fg, int size, UnityEngine.Events.UnityAction go)
-        {
-            var r = Panel(v.Replace("\n", " "), p, anchor, x, y, w, h, bg); var i = r.GetComponent<Image>(); i.raycastTarget = true; var b = r.gameObject.AddComponent<UnityEngine.UI.Button>(); b.targetGraphic = i; b.onClick.AddListener(go);
-            return Label(r, v, size, fg, TextAnchor.MiddleCenter, 0, 0, w, h);
-        }
-
-        static Sprite Draw(int n, Func<float, float, float> inside, Vector4 border)
-        {
-            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; var px = new Color32[n * n];
-            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(inside(x + .5f, y + .5f)) * 255));
-            t.SetPixels32(px); t.Apply(false, true); return Sprite.Create(t, new Rect(0, 0, n, n), Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect, border);
-        }
-        static Sprite RoundSprite() { return Draw(64, (x, y) => { float dx = Mathf.Max(24 - x, x - 40, 0), dy = Mathf.Max(24 - y, y - 40, 0); return 24.5f - Mathf.Sqrt(dx * dx + dy * dy); }, new Vector4(24, 24, 24, 24)); }
-        static Sprite CircleSprite() { return Draw(256, (x, y) => 128f - Mathf.Sqrt((x - 128) * (x - 128) + (y - 128) * (y - 128)), Vector4.zero); }
-        static Sprite RingSprite() { return Draw(256, (x, y) => { float d = Mathf.Sqrt((x - 128) * (x - 128) + (y - 128) * (y - 128)); return Mathf.Min(128 - d, d - 122.5f); }, Vector4.zero); }
-        static Sprite ArrowSprite() { return Draw(64, (x, y) => { float w = (60 - y) * .48f, a = w - Mathf.Abs(x - 32), notch = y - 6 - (24 - Mathf.Abs(x - 32)) * .55f; return Mathf.Min(a, notch); }, Vector4.zero); }
     }
 }
