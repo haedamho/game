@@ -191,7 +191,7 @@ namespace Haedamho
         string FishSub(Fish f) { return f.S.IsTrash ? (g.s.dex[f.n] > 0 ? "쓰레기" : "도감에 없음 · 쓰레기") : (g.s.dex[f.n] > 0 ? f.S.grade + "등급" : "도감에 없음") + " · " + f.l.ToString("0.0") + "cm"; }
         const int Limit = 60;
         void More(int n) { if (n > Limit) T(Row(36, Cream), "그 밖에 " + (n - Limit) + "마리가 더 있어요", 13, Sub, 0, 0, 358, 36, TextAnchor.MiddleCenter); }
-        void NoGold(double miss, string who) { Sfx.Play("lose", .5f); Talk(N(miss) + "골드 " + (who == "shop" ? "모자라요. 물고기 팔 것 없어요?" : who == "pier" ? "모자라는군. 더 벌어 오게." : who == "smith" ? "모자라네. 골드부터 모아 오게." : "모자라요. 조금만 더 모아 주세요!"), 1); }
+        void NoGold(double miss, string who) { Track.E("no_gold", who); Sfx.Play("lose", .5f); Talk(N(miss) + "골드 " + (who == "shop" ? "모자라요. 물고기 팔 것 없어요?" : who == "pier" ? "모자라는군. 더 벌어 오게." : who == "smith" ? "모자라네. 골드부터 모아 오게." : "모자라요. 조금만 더 모아 주세요!"), 1); }
 
         void SellTab()
         {
@@ -211,11 +211,11 @@ namespace Haedamho
                 B(r, f.locked ? "잠김" : "잠금", 226, 11, 46, 44, f.locked ? Ink : Soft, f.locked ? Color.white : Ink, 13, delegate { f.locked = !f.locked; Changed(); }); int u; double p = g.SellSum(new[] { f }, out u); var sb = B(r, N(p) + "G", 280, 11, 78, 44, Gold, OnGold, 14, delegate { SellOne(f); }); if (first && !f.S.IsTrash && !f.locked) { first = false; Mark("sell", sb); }
             }
             More(s.bag.Count); var q = g.Quick(); int us; double sum = g.SellSum(q, out us); T(foot, "잠근 물고기와 도감에 없는 물고기는 빠져요.", 12, Sub, 0, 8, 358, 18);
-            Wide(q.Count > 0 ? "1~2등급 " + q.Count + "마리 한꺼번에 팔기 · " + N(sum) + "골드" : "한꺼번에 팔 물고기가 없어요", q.Count > 0, delegate { var l = g.Quick(); if (l.Count == 0 || Time.unscaledTime - soldAt < .4f) return; soldAt = Time.unscaledTime; int a; double v = g.Sell(l, out a); Sfx.Play("coins", .8f); Talk("한꺼번에 " + l.Count + "마리! 모두 " + N(v) + "골드예요.", 1); Changed(); }).fontSize = 14;
+            Wide(q.Count > 0 ? "1~2등급 " + q.Count + "마리 한꺼번에 팔기 · " + N(sum) + "골드" : "한꺼번에 팔 물고기가 없어요", q.Count > 0, delegate { var l = g.Quick(); if (l.Count == 0 || Time.unscaledTime - soldAt < .4f) return; soldAt = Time.unscaledTime; int a; double v = g.Sell(l, out a); Track.E("sell", "", "all", 0, l.Count); Sfx.Play("coins", .8f); Talk("한꺼번에 " + l.Count + "마리! 모두 " + N(v) + "골드예요.", 1); Changed(); }).fontSize = 14;
         }
         void SellOne(Fish f)
         {
-            if (Time.unscaledTime - soldAt < .3f) return; if (f.locked) { Talk("그건 잠가 둔 물고기예요. 먼저 풀어 줘요.", 1); return; } soldAt = Time.unscaledTime; int u; double p = g.Sell(new[] { f }, out u); string n = f.S.name; int gr = f.S.grade; Sfx.Play(p >= 300 || u > 0 ? "coins" : "coin", .8f);
+            if (Time.unscaledTime - soldAt < .3f) return; if (f.locked) { Talk("그건 잠가 둔 물고기예요. 먼저 풀어 줘요.", 1); return; } soldAt = Time.unscaledTime; int u; double p = g.Sell(new[] { f }, out u); Track.E("sell", "", "one"); string n = f.S.name; int gr = f.S.grade; Sfx.Play(p >= 300 || u > 0 ? "coins" : "coin", .8f);
             Talk(f.S.IsTrash ? "바다를 깨끗하게 해 줘서 고마워요! 1골드 드릴게요." : u > 0 ? "찾던 " + GameRules.Josa(n, "이네요", "네요") + "! 두 배로 " + N(p) + "골드 드릴게요!" : gr >= 5 ? "세상에, " + n + "! " + N(p) + "골드 드릴게요!" : gr == 4 ? "우와, 귀한 " + GameRules.Josa(n, "이네요", "네요") + "! " + N(p) + "골드요!" : Pick("싱싱하네요! " + N(p) + "골드 드릴게요.", "좋은 " + GameRules.Josa(n, "이네요", "네요") + ". " + N(p) + "골드예요.", "고마워요! " + N(p) + "골드 받아요."), gr >= 4 || u > 0 ? 1 : 0); Changed(); if (onSell != null) onSell();
         }
 

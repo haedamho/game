@@ -77,6 +77,13 @@ namespace Haedamho.EditorTools
             Debug.Log("해담호: 저장을 지웠어요. 재생하면 튜토리얼부터 시작해요.");
         }
 
+        // PC에서 재생할 때도 사용 기록을 보낸다(리포트 사이트에서 "PC 시험"으로 따로 보인다). 평소에는 꺼 둔다
+        const string PcStat = "해담호/PC에서도 사용 기록 보내기";
+        [MenuItem(PcStat)]
+        static void PcStats() { PlayerPrefs.SetInt(Stats.PcKey, 1 - PlayerPrefs.GetInt(Stats.PcKey, 0)); PlayerPrefs.Save(); }
+        [MenuItem(PcStat, true)]
+        static bool PcStatsMark() { Menu.SetChecked(PcStat, PlayerPrefs.GetInt(Stats.PcKey, 0) == 1); return !EditorApplication.isPlaying; }
+
         [MenuItem("해담호/자동 점검")]
         public static void RunCheck()
         {

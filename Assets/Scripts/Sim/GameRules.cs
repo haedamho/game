@@ -97,7 +97,8 @@ namespace Haedamho.Sim
             while (s.lv < MaxLevel && s.xp >= Need(s.lv)) { s.xp -= Need(s.lv); s.lv++; }
             if (s.lv >= MaxLevel) s.xp = Math.Min(s.xp, Need(MaxLevel));
             int p = SpotOf(s.lv); if (p > p0) { s.newSpot = p; announce = p; questsOpened = l0 < 5; }
-            return s.lv - l0;
+            for (int l = l0 + 1; l <= s.lv; l++) Track.E("level", l.ToString());
+            Track.E("catch", "g" + (f.S.IsTrash ? 0 : f.S.grade), "b" + usedBait, s.spot); return s.lv - l0;
         }
         /// 마을에서 알려 줄 새 낚시터(0이면 없음)
         public int announce; public bool questsOpened;
@@ -168,7 +169,7 @@ namespace Haedamho.Sim
         }
         public bool BuyBait(int k, int n)
         {
-            long c = (long)BaitPrice[k] * n; if (k <= 0 || n <= 0 || (k == 3 && s.lv < GoldBaitLevel) || s.gold < c) return false; s.gold -= c; s.baits[k] += n; return true;
+            long c = (long)BaitPrice[k] * n; if (k <= 0 || n <= 0 || (k == 3 && s.lv < GoldBaitLevel) || s.gold < c) return false; s.gold -= c; s.baits[k] += n; Track.E("bait_buy", k.ToString(), "", 0, n); return true;
         }
 
         // ---------- 강화와 수리 ----------
@@ -191,10 +192,10 @@ namespace Haedamho.Sim
             to = r == Forge.Great ? Math.Min(MaxGear, from + 2) : r == Forge.Good ? from + 1 : r == Forge.Drop ? Math.Max(1, from - 1) : from; bool bad = r == Forge.Fail || r == Forge.Drop;
             if (boat) { s.boat = to; s.pityBoat = bad ? s.pityBoat + 1 : 0; s.dur = Math.Min(MaxDur, s.dur + 20 * Math.Max(0, to - from)); }
             else { s.rod = to; s.pityRod = bad ? s.pityRod + 1 : 0; }
-            return r;
+            Track.E("forge", r == Forge.Great ? "great" : r == Forge.Good ? "good" : r == Forge.Drop ? "drop" : "fail", boat ? "boat" : "rod"); return r;
         }
         public int RepairCost { get { float miss = MaxDur - s.dur; return miss <= .01f ? 0 : (int)Math.Ceiling(miss / MaxDur * RP[s.boat]); } }
-        public bool Repair() { int c = RepairCost; if (c <= 0 || s.gold < c) return false; s.gold -= c; s.dur = MaxDur; return true; }
+        public bool Repair() { int c = RepairCost; if (c <= 0 || s.gold < c) return false; s.gold -= c; s.dur = MaxDur; Track.E("repair"); return true; }
 
         // ---------- 수족관과 도감 ----------
         public Tank Tank { get { return s.tanks[s.tk]; } }
@@ -203,16 +204,16 @@ namespace Haedamho.Sim
         public bool TankMax { get { return LastTank && TankStep >= TK.Length; } }
         public int TankCost { get { return TankStep < TK.Length ? TK[TankStep] : 0; } }
         /// 0 됨, 1 쓰레기, 2 꽉 참, 3 없음
-        public int PutTank(Fish f) { if (!s.bag.Contains(f)) return 3; if (f.S.IsTrash) return 1; if (Tank.f.Count >= Tank.cap) return 2; s.bag.Remove(f); f.trip = false; Tank.f.Add(f); AddQuest("tank", 1); return 0; }
+        public int PutTank(Fish f) { if (!s.bag.Contains(f)) return 3; if (f.S.IsTrash) return 1; if (Tank.f.Count >= Tank.cap) return 2; s.bag.Remove(f); f.trip = false; Tank.f.Add(f); AddQuest("tank", 1); Track.E("tank_put"); return 0; }
         public bool OutTank(Fish f) { if (!Tank.f.Remove(f)) return false; s.bag.Add(f); return true; }
-        public bool GrowTank() { if (!LastTank || TankMax || s.gold < TankCost) return false; s.gold -= TankCost; if (Tank.cap < 20) Tank.cap += 5; else { s.tanks.Add(new Tank()); s.tk++; } return true; }
+        public bool GrowTank() { if (!LastTank || TankMax || s.gold < TankCost) return false; s.gold -= TankCost; if (Tank.cap < 20) Tank.cap += 5; else { s.tanks.Add(new Tank()); s.tk++; } Track.E("tank_grow"); return true; }
 
         /// 가장 작은 한 마리를 써서 등록한다. 0 됨, 1 이미 있음, 2 없음, 3 잠김
         public int Register(int n, Fish use = null)
         {
             if (s.dex[n] > 0) return 1; var m = s.bag.Where(f => f.n == n).ToList(); if (m.Count == 0) return 2;
             var c = use != null && m.Contains(use) ? use : m.Where(f => !f.locked).OrderBy(f => f.l).FirstOrDefault(); if (c == null) return 3;
-            s.dex[n] = c.l; s.bag.Remove(c); return 0;
+            s.dex[n] = c.l; s.bag.Remove(c); Track.E("dex_new"); return 0;
         }
 
         // ---------- 매일 의뢰 ----------
@@ -269,12 +270,12 @@ namespace Haedamho.Sim
             if (!HasQuests || s.q.l.Count != 3) return ""; var q = s.q.l.FirstOrDefault(x => x.t < x.n && (x.k == "trip" || Sees(x, f))); if (q == null) return "";
             return QuestText(q)[0] + " " + Math.Min(q.n, (q.k == "trip" ? 0 : q.t) + Count(q, 0)) + " / " + q.n;
         }
-        public bool Claim(QuestItem q) { if (q.got || q.t < q.n) return false; q.got = true; s.gold += QuestPay; return true; }
+        public bool Claim(QuestItem q) { if (q.got || q.t < q.n) return false; q.got = true; s.gold += QuestPay; Track.E("quest", "one"); return true; }
         public bool CanBonus { get { return s.q.l.Count == 3 && !s.q.bonus && s.q.l.All(q => q.got); } }
-        public bool ClaimBonus() { if (!CanBonus) return false; s.q.bonus = true; s.baits[1] += 5; return true; }
+        public bool ClaimBonus() { if (!CanBonus) return false; s.q.bonus = true; s.baits[1] += 5; Track.E("quest", "bonus"); return true; }
         /// 하루에 한 번 무료로 바꾼다. 광고로 바꾸기는 광고를 붙일 때 넣는다.
         public bool CanSwap(QuestItem q) { return !s.q.changed && !q.swapped && q.t < q.n; }
-        public bool Swap(int i) { var q = s.q.l[i]; if (!CanSwap(q)) return false; var g = Groups[i].Where(k => k != q.k).ToArray(); s.q.l[i] = NewQuest(g[rng.Next(g.Length)], s.q.p); s.q.l[i].swapped = true; s.q.changed = true; return true; }
+        public bool Swap(int i) { var q = s.q.l[i]; if (!CanSwap(q)) return false; var g = Groups[i].Where(k => k != q.k).ToArray(); s.q.l[i] = NewQuest(g[rng.Next(g.Length)], s.q.p); s.q.l[i].swapped = true; s.q.changed = true; Track.E("quest_swap"); return true; }
         public bool QuestReward { get { return s.q.l.Count == 3 && (s.q.l.Any(q => q.t >= q.n && !q.got) || CanBonus); } }
 
         public static string[] QuestText(QuestItem q)

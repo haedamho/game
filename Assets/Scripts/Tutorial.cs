@@ -113,6 +113,7 @@ namespace Haedamho
 
         public void Skip()
         {
+            Track.E("tut_skip", (step == Pause ? g.s.tut : step).ToString());
             if (step == Rod || step == Boat) g.s.gold = Math.Max(0, g.s.gold - 150); g.s.rod = Mathf.Max(1, g.s.rod); step = Done; g.s.tut = Done; sim.tut = false; Hide(); if (save != null) save();
             if (!inTown()) { if (leaveSea != null) leaveSea(); } else { if (ui.place != "town") ui.Open("town"); ui.CheckShut(false); ui.Redraw(); ui.Toast("튜토리얼을 건너뛰었어요"); }
         }

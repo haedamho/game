@@ -196,7 +196,7 @@ namespace Haedamho.Sim
                     break;
                 case Mode.Bite: StartPull(); break;
                 case Mode.Pull: held = true; break;
-                case Mode.Wait: if (!tut) Lose("너무 일찍 당겼어요"); break;
+                case Mode.Wait: if (!tut) Lose("너무 일찍 당겼어요", "early"); break;
             }
         }
 
@@ -249,7 +249,7 @@ namespace Haedamho.Sim
             lo = c - w; hi = c + w;
         }
 
-        void Lose(string why) { cooldown = .7f; mode = Mode.Sail; Say(why, 2.4f); current = null; held = false; inForward = false; }
+        void Lose(string why, string how) { Track.E("miss", how, "", opt.spot); cooldown = .7f; mode = Mode.Sail; Say(why, 2.4f); current = null; held = false; inForward = false; }
 
         /// 잡은 물고기 카드를 닫고 다음 포인트로
         public void Next()
@@ -303,7 +303,7 @@ namespace Haedamho.Sim
             }
             if (mode == Mode.Wait && tm > biteAt) { mode = Mode.Bite; tm = 0; Splash(bob.x, bob.z, 260, 2.4f); }
             if (tut) dur = Math.Max(dur, Math.Min(40, opt.maxDur * .4f));
-            if (mode == Mode.Bite && tm > 1.7f && !tut) Lose("늦게 당겨서 놓쳤어요");
+            if (mode == Mode.Bite && tm > 1.7f && !tut) Lose("늦게 당겨서 놓쳤어요", "late");
             if (mode == Mode.Pull) StepPull(dt);
 
             foreach (var r in reefs) if (r.on && r.y < -.26f) r.y = Math.Min(-.25f, r.y + dt * 1.5f);
@@ -379,12 +379,12 @@ namespace Haedamho.Sim
             if (tut) { if (ten < .03f || ten > .97f) tenV *= -.2f; ten = Clamp(ten, .03f, .97f); offTime = 0; }
             bool ok = ten > lo && ten < hi;
             offTime = Math.Max(0, offTime + (ok ? -.5f : 1) * dt);
-            if (offTime >= 3.5f) { Lose("초록 칸을 오래 벗어나 놓쳤어요"); return; }
+            if (offTime >= 3.5f) { Lose("초록 칸을 오래 벗어나 놓쳤어요", "zone"); return; }
             if (ok) dist -= dt * 1.7f;
             if (R() < dt * 9) { var h = HookPoint; Splash(h.x, h.z, 90, 2.6f); }
             if (ten <= 0 || ten >= 1) { ten = Clamp(ten, 0, 1); tenV = 0; edgeTime += dt; }
             else edgeTime = Math.Max(0, edgeTime - dt);
-            if (edgeTime >= .5f) { Lose(ten <= 0 ? "줄이 느슨해 놓쳤어요" : "줄이 끊어졌어요"); return; }
+            if (edgeTime >= .5f) { Lose(ten <= 0 ? "줄이 느슨해 놓쳤어요" : "줄이 끊어졌어요", ten <= 0 ? "slack" : "snap"); return; }
             if (dist <= 2) { mode = Mode.Caught; tm = 0; held = false; bag.Add(current); if (onCatch != null) onCatch(current); }
         }
     }

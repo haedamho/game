@@ -28,7 +28,7 @@ namespace Haedamho
         SeaSound sound;
         public Tutorial Tutor { get { return tutor; } }
         bool auto, picked, keyHeld, inTown = true, ended;
-        float fps = 60, slow, still, clock, townTick;
+        float fps = 60, slow, still, clock, townTick, trip;
 
         // 어느 장면에서 재생을 눌러도 게임이 시작된다
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -54,6 +54,7 @@ namespace Haedamho
             if (check) data = new SaveData();
 #endif
             rules = new GameRules(data, new System.Random(), delegate { return DateTime.Now; }); rules.Resume(); rules.TownTick();
+            if (!check) { var st = Stats.Begin(gameObject, rules); if (st != null) { st.low = delegate { return view.Low; }; st.fps = delegate { return fps; }; } }
             sim = new SeaSim(Environment.TickCount); sim.roll = delegate(bool sch) { return sim.tut ? rules.TrialRoll() : rules.Roll(sch); }; sim.onCast = delegate { rules.UseBait(); }; sim.onCatch = Caught; sim.Begin(rules.Sea());
             view = new GameObject("바다 장면").AddComponent<SeaView>(); view.transform.SetParent(transform, false); view.cam = cam;
             picked = PlayerPrefs.HasKey("low"); view.Low = PlayerPrefs.GetInt("low", 0) == 1; view.Build(sim);
@@ -99,7 +100,7 @@ namespace Haedamho
         void ToSea()
         {
             rules.TownTick(); rules.Depart(); tutor.Departed(); sim.tut = tutor.On; inTown = false; ended = false; auto = false; hud.registered = false; hud.levelT = 0; ui.Show(false); town.Leave(); view.SetTown(false, true, rules.s.spot);
-            sim.Begin(rules.Sea()); view.Snap(); sound.Begin(); hud.ShowAll(true); Save();
+            trip = 0; Track.E("game_start", rules.s.bait.ToString(), sim.tut ? "tut" : "play", rules.s.spot); sim.Begin(rules.Sea()); view.Snap(); sound.Begin(); hud.ShowAll(true); Save();
         }
 
         void Update()
@@ -133,6 +134,7 @@ namespace Haedamho
 
         void SeaStep(float dt)
         {
+            if (!ended) trip += dt;
             float kx = 0; bool key = false, hold = ui.DexOpen || ui.Fading;
 #if ENABLE_LEGACY_INPUT_MANAGER
             kx = (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A) ? 1 : 0);
@@ -147,11 +149,13 @@ namespace Haedamho
             // 도감을 보는 동안 바다는 멈춘다. 느린 기기에서도 규칙은 같은 간격으로 움직인다
             if (!ui.DexOpen) { int n = Mathf.Max(1, Mathf.CeilToInt(dt / (1 / 60f) - .01f)); for (int i = 0; i < n; i++) sim.Step(dt / n); view.Draw(dt); }
 
-            if (!ended && sim.mode == Mode.Arrive) { ended = true; rules.s.dur = sim.dur; string note = rules.Home(sim.reefHits); Store.Save(rules.s); ui.Fade(delegate { ToTown(note != "" ? note : "마을에 돌아왔어요"); }); }
-            if (!ended && sim.mode == Mode.Over) { ended = true; hud.sunkSafe = rules.s.lv <= 5; rules.Sink(out hud.sunkFish, out hud.sunkXp); Store.Save(rules.s); }
+            if (!ended && sim.mode == Mode.Arrive) { ended = true; Track.E("game_end", Bag(rules.tripList.Count), sim.tut ? "tut" : "play", rules.s.spot); Track.E("trip_time", Track.Minutes(trip), "home", rules.s.spot); rules.s.dur = sim.dur; string note = rules.Home(sim.reefHits); Store.Save(rules.s); ui.Fade(delegate { ToTown(note != "" ? note : "마을에 돌아왔어요"); }); }
+            if (!ended && sim.mode == Mode.Over) { ended = true; hud.sunkSafe = rules.s.lv <= 5; rules.Sink(out hud.sunkFish, out hud.sunkXp); Track.E("sink", Bag(hud.sunkFish), "", rules.s.spot); Track.E("trip_time", Track.Minutes(trip), "sink", rules.s.spot); Store.Save(rules.s); }
             sound.Tick(dt, ui.DexOpen); Sfx.Hold("music", 0, 1, true); Sfx.Hold("under", 0); Sfx.Hold("fire", 0);
             hud.Refresh(auto, fps, view.Low);
         }
+
+        static string Bag(int n) { return n == 0 ? "0" : Track.Band(n, 1, 3, 6, 11); }
 
         void OnApplicationPause(bool p) { if (!p || rules == null) return; if (!inTown) sim.Release(); Save(); }
         void OnApplicationQuit() { if (rules != null) Save(); }
