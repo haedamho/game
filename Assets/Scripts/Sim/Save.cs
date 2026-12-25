@@ -29,6 +29,7 @@ namespace Haedamho.Sim
     public class SaveData
     {
         public int version = 1, lv = 1, rod = 1, boat = 1, spot = 1, sel = 1, tk = 0, newSpot = 0, pityRod = 0, pityBoat = 0;
+        public int tut;                       // 튜토리얼 단계, 100이면 끝
         public double xp;
         public long gold, last;
         public float dur = 100;

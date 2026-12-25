@@ -11,7 +11,10 @@ namespace Haedamho
         protected static readonly Color Dark = new Color32(7, 20, 28, 230), Cream = new Color32(247, 245, 238, 255), Ink = new Color32(16, 48, 61, 255), Gold = new Color32(255, 200, 61, 255), OnGold = new Color32(43, 32, 0, 255),
             Green = new Color32(94, 214, 138, 255), Red = new Color32(255, 107, 87, 255), Sky = new Color32(127, 228, 255, 255), Sub = new Color32(72, 96, 106, 255), Line = new Color32(221, 216, 203, 255), Off = new Color32(213, 209, 194, 255), OffInk = new Color32(92, 102, 106, 255), Soft = new Color32(228, 225, 213, 255), Card = new Color32(235, 232, 220, 255);
         protected static Font font;
-        protected static Sprite round, circle, ring, arrowSprite;
+        protected static Sprite round, circle, ring, arrowSprite, frameSprite, glowSprite;
+        /// 튜토리얼이 가리킬 버튼들
+        protected static readonly System.Collections.Generic.Dictionary<string, RectTransform> Marks = new System.Collections.Generic.Dictionary<string, RectTransform>();
+        protected static Text Mark(string k, Text button) { Marks[k] = (RectTransform)button.transform.parent; return button; }
         protected static Texture2D thumbs, baitPics;
         protected RectTransform root;
         Rect safe;
@@ -20,7 +23,7 @@ namespace Haedamho
         {
             if (font == null) font = Resources.Load<Font>("Fonts/NanumGothic-Bold");
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (round == null) { round = RoundSprite(); circle = CircleSprite(); ring = RingSprite(); arrowSprite = ArrowSprite(); }
+            if (round == null) { round = RoundSprite(); circle = CircleSprite(); ring = RingSprite(); arrowSprite = ArrowSprite(); frameSprite = Draw(64, (x, y) => { float d = Edge(x, y); return Mathf.Min(d, 5.5f - d); }, new Vector4(24, 24, 24, 24)); glowSprite = Draw(64, (x, y) => { float d = (Edge(x, y) - 12) / 6; return Mathf.Exp(-d * d) * .95f; }, new Vector4(28, 28, 28, 28)); }
             if (thumbs == null) { thumbs = Resources.Load<Texture2D>("HM/thumbs"); baitPics = Resources.Load<Texture2D>("HM/baits"); }
             if (EventSystem.current == null) { var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)); es.transform.SetParent(transform, false); }
             // 스페이스가 마지막에 누른 버튼까지 같이 누르지 않게
@@ -73,7 +76,7 @@ namespace Haedamho
         }
         protected Text Button(string v, Transform p, Vector2 anchor, float x, float y, float w, float h, Color bg, Color fg, int size, UnityEngine.Events.UnityAction go)
         {
-            var r = Panel(v.Replace("\n", " "), p, anchor, x, y, w, h, bg); var i = r.GetComponent<Image>(); i.raycastTarget = true; var b = r.gameObject.AddComponent<UnityEngine.UI.Button>(); b.targetGraphic = i; b.onClick.AddListener(go);
+            var r = Panel(v.Replace("\n", " "), p, anchor, x, y, w, h, bg); var i = r.GetComponent<Image>(); i.raycastTarget = true; var b = r.gameObject.AddComponent<UnityEngine.UI.Button>(); b.targetGraphic = i; b.onClick.AddListener(delegate { Sfx.Play("tap", .7f); }); b.onClick.AddListener(go);
             return Label(r, v, size, fg, TextAnchor.MiddleCenter, 0, 0, w, h);
         }
 
@@ -83,6 +86,7 @@ namespace Haedamho
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(inside(x + .5f, y + .5f)) * 255));
             t.SetPixels32(px); t.Apply(false, true); return Sprite.Create(t, new Rect(0, 0, n, n), Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect, border);
         }
+        static float Edge(float x, float y) { float dx = Mathf.Max(24 - x, x - 40, 0), dy = Mathf.Max(24 - y, y - 40, 0); return 24.5f - Mathf.Sqrt(dx * dx + dy * dy); }
         static Sprite RoundSprite() { return Draw(64, (x, y) => { float dx = Mathf.Max(24 - x, x - 40, 0), dy = Mathf.Max(24 - y, y - 40, 0); return 24.5f - Mathf.Sqrt(dx * dx + dy * dy); }, new Vector4(24, 24, 24, 24)); }
         static Sprite CircleSprite() { return Draw(256, (x, y) => 128f - Mathf.Sqrt((x - 128) * (x - 128) + (y - 128) * (y - 128)), Vector4.zero); }
         static Sprite RingSprite() { return Draw(256, (x, y) => { float d = Mathf.Sqrt((x - 128) * (x - 128) + (y - 128) * (y - 128)); return Mathf.Min(128 - d, d - 122.5f); }, Vector4.zero); }

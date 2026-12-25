@@ -23,7 +23,7 @@ namespace Haedamho
         /// 점검용 저장. 실제 저장 파일은 건드리지 않는다.
         public static SaveData Demo()
         {
-            var d = new SaveData { lv = 17, xp = 4200, gold = 48250, rod = 7, boat = 8, dur = 171, spot = 1, sel = 4, bait = 1 }; d.baits = new[] { 0, 12, 4, 0 };
+            var d = new SaveData { tut = 100, lv = 17, xp = 4200, gold = 48250, rod = 7, boat = 8, dur = 171, spot = 1, sel = 4, bait = 1 }; d.baits = new[] { 0, 12, 4, 0 };
             foreach (int i in new[] { 0, 1, 2, 3, 5, 8, 9, 12, 14, 20, 27, 60, 62 }) { var q = Species.All[i]; d.dex[i] = q.min + (q.max - q.min) * .7f; }
             foreach (int i in new[] { 30, 22, 15, 9, 8, 6, 3, 2, 1, 61, 60 }) { var q = Species.All[i]; d.bag.Add(new Fish { n = i, l = q.IsTrash ? 1 : Mathf.Round((q.min + (q.max - q.min) * .55f) * 5) / 5, at = 3, locked = i == 22 }); }
             foreach (int i in new[] { 0, 3, 8, 12, 14, 20, 27, 33 }) { var q = Species.All[i]; d.tanks[0].f.Add(new Fish { n = i, l = q.min + (q.max - q.min) * .6f, at = 1 }); }
@@ -53,15 +53,20 @@ namespace Haedamho
             }
             yield return new WaitForSecondsRealtime(3);
 
+            // 튜토리얼을 처음부터 끝까지
+            var ui = g.Ui; var R = g.Rules; yield return Teach(g);
+            // 여기서부터는 17레벨 시험용 저장으로
+            var demo = Demo(); foreach (var f in typeof(SaveData).GetFields()) f.SetValue(R.s, f.GetValue(demo)); g.Tutor.Reload(); s.tut = false; g.ToTownNow(); yield return Wait(1.5f);
+
             // 마을
-            var ui = g.Ui; var R = g.Rules; yield return Snap("마을"); if (g.Town.Forging) Line("!! 강화 중");
+            yield return Snap("마을"); if (g.Town.Forging) Line("!! 강화 중");
             foreach (var k in TownView.Places) { var b = g.Town.ScreenBox(k); Line("   " + k + " 칸 " + b.x.ToString("0") + "," + b.y.ToString("0") + " " + b.width.ToString("0") + "x" + b.height.ToString("0")); }
             foreach (var q in new[] { "shop,.35,.5,상점", "smith,.6,.5,대장간", "pier,.5,.45,선착장", "aqua,.5,.6,수족관", "pier,.93,.35,선착장" }) { var w = q.Split(','); var b = g.Town.ScreenBox(w[0]); PointAt(new Vector2(b.x + b.width * float.Parse(w[1], System.Globalization.CultureInfo.InvariantCulture), b.y + b.height * float.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture)), w[3]); }
             ui.Open("shop"); yield return Wait(3); yield return Snap("상점 팔기"); long g0 = R.s.gold; int c0 = R.s.bag.Count; yield return Tap("G", 0); yield return Wait(.6f); Line("   한 마리 팔기: 골드 +" + (R.s.gold - g0) + ", 소지품 " + c0 + " → " + R.s.bag.Count); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("상점 찌");
             ui.Open("town"); yield return Wait(1.5f); ui.Open("smith"); yield return Wait(3); yield return Snap("대장간"); int r0 = R.s.rod; ui.CheckHit(false); yield return Wait(.75f); yield return Snap("강화 들기"); yield return Wait(.27f); yield return Snap("강화 치기"); yield return Wait(2.6f); yield return Snap("강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8); Line("   낚싯대 " + r0 + " → " + R.s.rod + "레벨");
             ui.Open("town"); yield return Wait(1.5f); ui.Open("pier"); yield return Wait(3); yield return Snap("선착장 출항"); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("선착장 수리와 강화"); ui.CheckHit(true); yield return Wait(3.9f); yield return Snap("배 강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8);
             ui.Open("town"); yield return Wait(1); ui.Open("aqua"); yield return Wait(1.5f); yield return Snap("수족관"); ui.CheckShut(true); yield return Wait(1.2f); yield return Snap("수족관 넓게 보기"); ui.Open("town"); yield return Wait(1);
-            ui.OpenDex(); yield return Wait(.4f); yield return Snap("도감"); ui.CheckClose(); ui.OpenQuest(); yield return Wait(.4f); yield return Snap("의뢰"); ui.CheckClose();
+            ui.OpenSet(); yield return Wait(.3f); yield return Snap("설정"); ui.CheckClose(); ui.OpenDex(); yield return Wait(.4f); yield return Snap("도감"); ui.CheckClose(); ui.OpenQuest(); yield return Wait(.4f); yield return Snap("의뢰"); ui.CheckClose();
             R.announce = 4; ui.Arrive(); yield return Wait(.4f); yield return Snap("새 낚시터 안내"); ui.CheckClose(); R.s.sel = 1; R.s.dur = R.MaxDur;
 
             // 실제로 나가서 한 번 몰고, 낚고, 돌아온다
@@ -106,9 +111,40 @@ namespace Haedamho
                 Line("PC 속도(화질 " + (l ? "가볍게" : "높게") + "): 초당 " + ((Time.frameCount - f0) / (Time.realtimeSinceStartup - t0)).ToString("0") + "장");
             }
             GameMain.Me.View.Low = low; Application.targetFrameRate = 60;
+            var sb = new StringBuilder("난 소리:"); foreach (var e in Sfx.Played) sb.Append(" " + e.Key + "x" + e.Value); Line(sb.ToString()); Line("없는 소리 파일: " + (Sfx.Missing.Count == 0 ? "없음" : string.Join(", ", Sfx.Missing.ToArray())));
             Line(""); Line("오류와 경고 " + logs.Count + "종류"); foreach (var e in logs) Line("- " + e.Value + "번 " + e.Key);
             File.WriteAllText(Dir + "report.txt", report.ToString(), Encoding.UTF8); File.WriteAllText(Dir + "done.txt", "끝");
             Debug.Log("해담호: 자동 점검을 마쳤어요."); UnityEditor.EditorApplication.isPlaying = false;
+        }
+
+        // 튜토리얼 안내대로만 누른다. 진짜 누르기처럼 그 자리에서 맨 위에 있는 것을 누른다.
+        IEnumerator Teach(GameMain g)
+        {
+            var T = g.Tutor; string prev = ""; var seen = new HashSet<string>(); float t = 0, same = 0; int stuck = 0;
+            while (T.On && t < 400)
+            {
+                float dt = Mathf.Min(.1f, Time.unscaledDeltaTime); t += dt; same += dt; var n = T.Now; string key = n == null ? "" : n.h + n.t + n.q; if (key != prev) { prev = key; same = 0; }
+                if (!g.InTown)
+                {
+                    float a = s.GoalAngle; g.botX = n == null || s.returning ? (a > .05f ? -1 : a < -.05f ? 1 : 0) : 0;
+                    if (s.mode == Mode.Sail) { if (s.CanEnter && s.returning) { if (same > 1) s.Enter(); } else if (s.near ? same > 1.2f : !s.inForward && same > 1) s.Press(); }
+                    else if (s.mode == Mode.Aim) { if (s.power > .5f) s.Release(); } else if (s.mode == Mode.Bite) { if (s.tm > 1) s.Press(); }
+                    else if (s.mode == Mode.Pull) { bool want = s.ten < (s.lo + s.hi) / 2; if (want != s.held) { if (want) s.Press(); else s.Release(); } }
+                }
+                if (n != null && same > .5f && seen.Add(key)) yield return Snap("튜토리얼 " + T.Step + ": " + (n.h != "" ? n.h : n.t));
+                if (n != null && (n.b != "" || n.q != null) && same > .9f)
+                {
+                    same = 0; Vector2 p; if (n.b != "") { T.Press(); }
+                    else if (T.Target(out p))
+                    {
+                        var hits = new List<RaycastResult>(); var e = new PointerEventData(EventSystem.current) { position = p }; EventSystem.current.RaycastAll(e, hits); var b = hits.Count > 0 ? hits[0].gameObject.GetComponentInParent<Button>() : null;
+                        if (b == null) Line("!! 튜토리얼에서 안 눌림: " + n.t + " → " + (hits.Count > 0 ? hits[0].gameObject.name : "없음")); else b.onClick.Invoke();
+                    }
+                    if (++stuck > 60) { Line("!! 튜토리얼이 멈춤: " + T.Step + " " + n.t); break; }
+                }
+                yield return null;
+            }
+            g.botX = 0; Line("튜토리얼 " + t.ToString("0") + "초, 단계 " + T.Step + ", 골드 " + g.Rules.s.gold + ", 낚싯대 " + g.Rules.s.rod + ", 배 " + g.Rules.s.boat + ", 새우 찌 " + g.Rules.s.baits[1]); if (T.On) T.Skip(); yield return Wait(1);
         }
 
         static WaitForSecondsRealtime Wait(float t) { return new WaitForSecondsRealtime(t); }

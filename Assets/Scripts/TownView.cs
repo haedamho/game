@@ -195,11 +195,11 @@ namespace Haedamho
             for (int i = 0; i < 3; i++)
             {
                 float b = Blow[i]; if (o < b - .42f && x >= b - .42f) n.Do(2, 1, 13); if (o < b - .10f && x >= b - .10f) n.Do(3, i == 2 ? .5f : 1, 34);
-                if (o < b && x >= b) { shake = .16f; Burst(14 + i * 6, 1.8f + i * .25f, 1.6f + i * .2f, .55f, .035f, new Color(1, .62f, .2f)); }
+                if (o < b && x >= b) { shake = .16f; Sfx.Play(fo.boat ? "wood" : "hammer", .75f + i * .12f, .94f + i * .06f); Burst(14 + i * 6, 1.8f + i * .25f, 1.6f + i * .2f, .55f, .035f, new Color(1, .62f, .2f)); }
             }
             if (o < End && x >= End)
             {
-                bool good = fo.r == Forge.Great || fo.r == Forge.Good; n.Do(good ? 4 : 5, fo.r == Forge.Great ? 3 : 2.4f); n.Tool(false);
+                bool good = fo.r == Forge.Great || fo.r == Forge.Good; Sfx.Play(fo.r == Forge.Great ? "great" : good ? "good" : fo.r == Forge.Drop ? "drop" : "fail", .9f); n.Do(good ? 4 : 5, fo.r == Forge.Great ? 3 : 2.4f); n.Tool(false);
                 if (fo.r == Forge.Great) Burst(60, 2.2f, 3.2f, 1.5f, .06f, new Color(1, .8f, .3f)); else if (good) Burst(34, 1.3f, 2.2f, 1.1f, .045f, new Color(1, .85f, .55f)); else Burst(6, .7f, .6f, .4f, .03f, new Color(.6f, .2f, .05f));
                 if (fo.done != null) fo.done();
             }

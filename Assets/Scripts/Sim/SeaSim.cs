@@ -85,6 +85,7 @@ namespace Haedamho.Sim
         public float cooldown;
 
         // 이번 출항에서 잡은 것
+        public bool tut;                  // 튜토리얼: 암초와 돌풍이 없고 놓치지 않는다
         public Fish current;
         public readonly List<Fish> bag = new List<Fish>();
         public Func<bool, Fish> roll;      // 무엇이 물었는지
@@ -111,6 +112,7 @@ namespace Haedamho.Sim
             gust = 0; gustClock = 9; anchored = false; cooldown = 0; offTime = 0; edgeTime = 0; school = null; current = null;
             bag.Clear(); bursts.Clear();
             gustTimer = NextGust(1);
+            if (tut) { gustTimer = 1e9f; point = new P2(-3, -22); foreach (var r in reefs) { r.x = 0; r.z = 900; r.on = false; r.y = -3; } return; }
             PlacePoint(0, 1e9f, 4);
             PlaceReefs(true);
         }
@@ -194,7 +196,7 @@ namespace Haedamho.Sim
                     break;
                 case Mode.Bite: StartPull(); break;
                 case Mode.Pull: held = true; break;
-                case Mode.Wait: Lose("너무 일찍 당겼어요"); break;
+                case Mode.Wait: if (!tut) Lose("너무 일찍 당겼어요"); break;
             }
         }
 
@@ -253,7 +255,7 @@ namespace Haedamho.Sim
         public void Next()
         {
             if (mode != Mode.Caught) return;
-            mode = Mode.Sail; current = null;
+            mode = Mode.Sail; current = null; if (tut) { point = new P2(6, -38); return; }
             if (school != null && --school.n > 0) return;
             school = !returning && R() < opt.schoolChance ? new School { t = 28, n = 3 } : null;
             if (school != null) PlacePoint(45, 60, 17); else PlacePoint(22, 52, 17);
@@ -264,7 +266,7 @@ namespace Haedamho.Sim
         {
             if (mode != Mode.Sail) return;
             returning = !returning;
-            if (returning) PlaceReefs(false);
+            if (returning && !tut) PlaceReefs(false);
         }
 
         public void Enter()
@@ -300,7 +302,8 @@ namespace Haedamho.Sim
                 mode = Mode.Wait; tm = 0; biteAt = school != null ? 1 + R() * 1.2f : 2.6f + R() * 3; Splash(bob.x, bob.z, 130, 1.6f);
             }
             if (mode == Mode.Wait && tm > biteAt) { mode = Mode.Bite; tm = 0; Splash(bob.x, bob.z, 260, 2.4f); }
-            if (mode == Mode.Bite && tm > 1.7f) Lose("늦게 당겨서 놓쳤어요");
+            if (tut) dur = Math.Max(dur, Math.Min(40, opt.maxDur * .4f));
+            if (mode == Mode.Bite && tm > 1.7f && !tut) Lose("늦게 당겨서 놓쳤어요");
             if (mode == Mode.Pull) StepPull(dt);
 
             foreach (var r in reefs) if (r.on && r.y < -.26f) r.y = Math.Min(-.25f, r.y + dt * 1.5f);
@@ -373,6 +376,7 @@ namespace Haedamho.Sim
             drift += (driftTarget - drift) * Math.Min(1, dt * 3);
             tenV += ((held ? 1 : -1) * 1.13f + run + drift - tenV * 2.2f) * dt; ten += tenV * dt;
             Band();
+            if (tut) { if (ten < .03f || ten > .97f) tenV *= -.2f; ten = Clamp(ten, .03f, .97f); offTime = 0; }
             bool ok = ten > lo && ten < hi;
             offTime = Math.Max(0, offTime + (ok ? -.5f : 1) * dt);
             if (offTime >= 3.5f) { Lose("초록 칸을 오래 벗어나 놓쳤어요"); return; }

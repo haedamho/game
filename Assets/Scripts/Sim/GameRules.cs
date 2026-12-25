@@ -37,7 +37,7 @@ namespace Haedamho.Sim
 
         long Ms() { return (long)(now().ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds; }
 
-        // 예전 저장이나 손상된 저장을 안전한 범위로
+        // 예전 저장이나 손상된 저장을 안전한 범위로. 튜토리얼이 없던 때의 저장은 튜토리얼을 마친 것으로 본다
         void Fix()
         {
             s.lv = Clamp(s.lv, 1, MaxLevel); s.rod = Clamp(s.rod, 1, MaxGear); s.boat = Clamp(s.boat, 1, MaxGear); s.spot = Clamp(s.spot, 1, Spots); s.sel = Clamp(s.sel, 1, SpotOf(s.lv));
@@ -45,6 +45,7 @@ namespace Haedamho.Sim
             if (s.dex == null || s.dex.Length != Species.All.Length) { var d = new float[Species.All.Length]; if (s.dex != null) Array.Copy(s.dex, d, Math.Min(d.Length, s.dex.Length)); s.dex = d; }
             if (s.bag == null) s.bag = new List<Fish>(); if (s.tanks == null || s.tanks.Count == 0) s.tanks = new List<Tank> { new Tank() };
             s.tk = Clamp(s.tk, 0, s.tanks.Count - 1); if (s.ev == null) s.ev = new ShopEvent(); if (s.q == null) s.q = new QuestDay();
+            if (s.tut == 0 && (s.lv > 1 || s.xp > 0 || s.gold > 0 || s.bag.Count > 0)) s.tut = 100;
             if (s.gold < 0) s.gold = 0; if (float.IsNaN(s.dur)) s.dur = MaxDur; s.dur = Math.Max(0, Math.Min(MaxDur, s.dur)); s.bait = Clamp(s.bait, 0, 3);
         }
 
@@ -174,6 +175,14 @@ namespace Haedamho.Sim
         public int UpCost(bool boat) { int l = boat ? s.boat : s.rod; return l >= MaxGear ? 0 : UP[l]; }
         public double UpChance(bool boat) { int t = (boat ? s.boat : s.rod) + 1; return Math.Min(1, (t <= 5 ? 1 : t <= 10 ? .9 : .8) + .1 * (boat ? s.pityBoat : s.pityRod)); }
         public double DropChance(bool boat) { return Math.Max(0, (boat ? s.boat : s.rod) - 9) / 100.0; }
+
+        /// 튜토리얼 강화: 낚싯대는 반드시 상하고(대장장이가 새것을 준다) 배는 반드시 성공한다
+        public Forge TrialUpgrade(bool boat, out int from, out int to)
+        {
+            from = 1; to = boat ? 2 : 0; s.gold = Math.Max(0, s.gold - UP[1]); if (boat) { s.boat = Math.Max(2, s.boat); s.dur = Math.Min(MaxDur, s.dur + 20); } return boat ? Forge.Good : Forge.Drop;
+        }
+        /// 튜토리얼에서 잡는 물고기: 팔고 수족관에 넣어 볼 수 있게 쓰레기는 나오지 않는다
+        public Fish TrialRoll() { for (int i = 0; i < 200; i++) { var f = Roll(false); if (f.S.IsFish && f.S.grade <= 2) return f; } return new Fish { n = 2, l = 15, at = s.spot, trip = true }; }
 
         public Forge Upgrade(bool boat, out int from, out int to)
         {

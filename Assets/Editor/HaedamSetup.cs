@@ -68,6 +68,15 @@ namespace Haedamho.EditorTools
         }
 
         // 게임을 스스로 진행하면서 화면, 오류, 속도를 Check 폴더에 저장한다
+        [MenuItem("해담호/저장 지우고 처음부터 하기")]
+        static void ClearSave()
+        {
+            if (EditorApplication.isPlaying) { EditorUtility.DisplayDialog("해담호", "먼저 재생을 멈춰 주세요.", "확인"); return; }
+            if (!EditorUtility.DisplayDialog("해담호", "이 PC의 게임 저장을 지우고 튜토리얼부터 다시 할까요?", "지우기", "취소")) return;
+            foreach (var n in new[] { "save.json", "save.json.old", "save.json.new" }) { string p = System.IO.Path.Combine(Application.persistentDataPath, n); if (System.IO.File.Exists(p)) System.IO.File.Delete(p); }
+            Debug.Log("해담호: 저장을 지웠어요. 재생하면 튜토리얼부터 시작해요.");
+        }
+
         [MenuItem("해담호/자동 점검")]
         public static void RunCheck()
         {
