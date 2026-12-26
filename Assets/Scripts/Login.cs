@@ -1,5 +1,5 @@
 // 구글과 애플 로그인 창을 연다. 안드로이드는 구글, 아이폰은 애플과 구글.
-// 로그인에 쓰는 ID는 빌드할 때 Resources/ids.json으로 들어온다(저장소에는 없다). 없으면 로그인 단추가 준비 중으로 나온다.
+// 로그인에 쓰는 ID는 저장소에 없다. 스토어용은 빌드할 때 Resources/ids.json으로 들어오고, 없으면 우리 서버에서 받아 온다.
 using System;
 using System.Collections;
 using System.Security.Cryptography;
@@ -17,7 +17,16 @@ namespace Haedamho
     {
         public string googleWeb = "", googleIos = "", admobApp = "", admobReward = "";
         static AppIds me;
-        public static AppIds Me { get { if (me == null) { var t = Resources.Load<TextAsset>("ids"); try { me = t == null ? null : JsonUtility.FromJson<AppIds>(t.text); } catch (Exception) { } if (me == null) me = new AppIds(); } return me; } }
+        public static AppIds Me { get { if (me == null) { var t = Resources.Load<TextAsset>("ids"); try { me = t == null ? null : JsonUtility.FromJson<AppIds>(t.text); } catch (Exception) { } if (me == null) me = new AppIds(); if (me.googleWeb == "") me.googleWeb = PlayerPrefs.GetString("ids.web", ""); if (me.googleIos == "") me.googleIos = PlayerPrefs.GetString("ids.ios", ""); } return me; } }
+        [Serializable] class Got { public string googleWeb = "", googleIos = ""; }
+        /// 서버에서 받은 ID를 쓰고 기억해 둔다. 바뀌었으면 true
+        public static bool Take(string json)
+        {
+            Got g; try { g = JsonUtility.FromJson<Got>(json); } catch (Exception) { return false; } if (g == null) return false; var m = Me; bool ch = false;
+            if (!string.IsNullOrEmpty(g.googleWeb) && g.googleWeb != m.googleWeb) { m.googleWeb = g.googleWeb; PlayerPrefs.SetString("ids.web", g.googleWeb); ch = true; }
+            if (!string.IsNullOrEmpty(g.googleIos) && g.googleIos != m.googleIos) { m.googleIos = g.googleIos; PlayerPrefs.SetString("ids.ios", g.googleIos); ch = true; }
+            return ch;
+        }
     }
 
     public class Login : MonoBehaviour

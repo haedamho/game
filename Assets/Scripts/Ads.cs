@@ -1,5 +1,5 @@
 // 보상 광고를 여는 창구. 끝까지 봤을 때만 done(true)로 알려 준다.
-// PC에서는 시험 광고 화면이 나오고, 휴대폰은 광고 도구를 붙일 때까지 광고 단추가 보이지 않는다.
+// PC에서는 시험 광고 화면이, 안드로이드에서는 구글 광고가 나온다. 아이폰은 광고 도구를 붙일 때까지 광고 단추가 보이지 않는다.
 using System;
 using Haedamho.Sim;
 using UnityEngine;
@@ -11,6 +11,8 @@ namespace Haedamho
     {
         /// 휴대폰용 광고 도구를 붙이면 여기에 연결한다. 끝까지 봤으면 true, 닫았으면 false, 광고가 없으면 null
         public static Action<Action<bool?>> player;
+        /// 광고를 미리 받아 두었는지. 아니면 잠깐 기다려야 한다고 알려 준다
+        public static Func<bool> ready;
         /// 지금 광고 단추를 보여도 되는지
         public static bool On { get { return player != null; } }
         /// 광고가 떠 있는 동안 다른 단추를 막는다
@@ -19,7 +21,7 @@ namespace Haedamho
         /// place: repair 배 수리, quest 의뢰 바꾸기, keep 물고기 지키기, bait 무료 찌
         public static void Show(string place, Action<bool> done, Action<string> say)
         {
-            if (Busy || player == null) return; Busy = true; AudioListener.pause = true; bool ended = false;
+            if (Busy || player == null) return; if (ready != null && !ready() && say != null) say("광고를 불러오고 있어요"); Busy = true; AudioListener.pause = true; bool ended = false;
             player(delegate(bool? seen)
             {
                 if (ended) return; ended = true; Busy = false; AudioListener.pause = false; Track.E("ad", seen == null ? "none" : seen.Value ? "done" : "skip", place);
@@ -27,6 +29,33 @@ namespace Haedamho
                 done(seen == true);
             });
         }
+    }
+
+    /// 휴대폰의 진짜 광고. 광고 ID가 안 들어간 빌드는 구글이 정해 둔 시험용 광고만 나온다(돈이 오가지 않는다)
+    public class PhoneAds : MonoBehaviour
+    {
+        const string Name = "HaedamAds", Test = "ca-app-pub-3940256099942544/5224354917"; Action<bool?> done; bool loaded, shown; float wait;
+
+        public static void Use(Transform parent)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            var a = new GameObject(Name).AddComponent<PhoneAds>(); a.transform.SetParent(parent, false); string unit = AppIds.Me.admobReward; if (unit == "") unit = Test;
+            try { using (var p = new AndroidJavaClass("com.unity3d.player.UnityPlayer")) using (var act = p.GetStatic<AndroidJavaObject>("currentActivity")) using (var c = new AndroidJavaClass("com.ohsang.play.haedamho.RewardAd")) c.CallStatic("init", act, unit, Name); Ads.player = a.Open; Ads.ready = delegate { return a.loaded; }; }
+            catch (Exception e) { Debug.LogWarning("해담호: 광고를 준비하지 못했어요. " + e.Message); }
+#endif
+        }
+        void Call(string f)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try { using (var c = new AndroidJavaClass("com.ohsang.play.haedamho.RewardAd")) c.CallStatic(f); } catch (Exception) { End(null); }
+#endif
+        }
+        void Open(Action<bool?> d) { done = d; shown = false; wait = 8; Call("show"); }
+        // 못 받으면 8초 뒤에 그만두고, 나중에 갑자기 뜨지 않게 취소한다
+        void Update() { if (done == null || shown) return; wait -= Mathf.Min(.1f, Time.unscaledDeltaTime); if (wait <= 0) { Call("cancel"); End(null); } }
+        void End(bool? v) { var d = done; done = null; if (d != null) d(v); }
+        // 휴대폰 쪽에서 부른다
+        void OnAd(string v) { if (v == "ready") loaded = true; else if (v == "shown") { loaded = false; shown = true; } else { loaded = false; if (v == "done") End(true); else if (v == "skip") End(false); else End(null); } }
     }
 
     /// PC에서 광고 대신 뜨는 시험 화면

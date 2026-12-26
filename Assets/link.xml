@@ -1,0 +1,4 @@
+<linker>
+  <!-- 휴대폰 쪽 코드가 이름으로 부르는 함수가 빠지지 않게 한다 -->
+  <assembly fullname="Assembly-CSharp" preserve="all" />
+</linker>

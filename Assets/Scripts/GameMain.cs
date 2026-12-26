@@ -75,11 +75,12 @@ namespace Haedamho
             ui.save = Save; ui.depart = delegate { ui.Fade(ToSea); }; ui.go = GoPlace; ui.quality = swap; ui.qualityName = delegate { return (view.Low ? "가볍게" : "높게") + " 초당 " + Mathf.RoundToInt(fps) + "장"; };
             tutor = new GameObject("튜토리얼 글자").AddComponent<Tutorial>(); tutor.transform.SetParent(transform, false); tutor.inTown = delegate { return inTown; }; tutor.busy = delegate { return ui.Fading || ended && !inTown; }; tutor.save = Save; tutor.Build(rules, sim, ui);
             tutor.leaveSea = delegate { ended = true; ui.Fade(delegate { rules.s.dur = sim.dur; rules.Resume(); ToTown("튜토리얼을 건너뛰었어요"); }); }; ui.onSell = tutor.Sold; ui.onPut = tutor.PutIn; ui.onForge = tutor.Forged;
-            Ads.player = null; if (Application.isEditor) TestAd.Use(transform);
+            Ads.player = null; Ads.ready = null; if (Application.isEditor) TestAd.Use(transform); else PhoneAds.Use(transform);
             cloud = gameObject.AddComponent<Cloud>(); cloud.canLogin = Login.Can; cloud.openLogin = Login.Open;
             if (Application.isEditor) { Pc = new PcServer(!check); cloud.http = Pc.Call; cloud.canLogin = delegate { return true; }; cloud.openLogin = delegate(string by, Action<string, string, string> d) { d("pc", "", ""); }; }
             cloud.say = delegate(string t) { ui.Toast(t, 3); }; cloud.changed = ui.AccountChanged; cloud.safe = delegate { return inTown && !ui.Busy && !ui.Fading && !ended; }; cloud.replaced = delegate { ui.CheckClose(); tutor.Reload(); ui.Open("town"); ui.Arrive(); town.SetTank(rules.Tank.f); sim.Begin(rules.Sea()); ui.Redraw(); }; ui.cloud = cloud;
             tutor.canLoad = delegate { return !cloud.In && (cloud.canLogin("google") || cloud.canLogin("apple")); }; tutor.load = delegate { ui.OpenSet(); }; cloud.Begin(rules, check ? "chk" : "acc"); if (check) cloud.Forget();
+            if (!Application.isEditor) cloud.http("GET", "/api/ids", "", "", delegate(long c, string t) { if (c == 200 && AppIds.Take(t)) ui.AccountChanged(); });
             ToTown(""); ui.Lift();
 #if UNITY_EDITOR
             if (check) gameObject.AddComponent<AutoCheck>();

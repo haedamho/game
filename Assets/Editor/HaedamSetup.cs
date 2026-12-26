@@ -17,7 +17,7 @@ namespace Haedamho.EditorTools
 
         // 창이 뒤에 있거나 Unity가 이미 열려 있어도 놓치지 않게, 1초마다 점검 표시가 있는지 본다
         static double next; static bool ready;
-        static HaedamSetup() { EditorApplication.update += Tick; }
+        static HaedamSetup() { if (!Application.isBatchMode) EditorApplication.update += Tick; }
         static void Tick()
         {
             if (EditorApplication.timeSinceStartup < next || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
@@ -105,14 +105,8 @@ namespace Haedamho.EditorTools
             EditorApplication.isPlaying = true;
         }
 
-        [MenuItem("해담호/안드로이드 시험용 APK 만들기")]
-        public static void BuildApk()
-        {
-            if (!File.Exists(ScenePath)) Setup();
-            Directory.CreateDirectory("Build"); EditorUserBuildSettings.buildAppBundle = false;
-            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = "Build/haedamho.apk", target = BuildTarget.Android, options = BuildOptions.None });
-            if (r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorUtility.RevealInFinder("Build/haedamho.apk");
-            else Debug.LogError("해담호: APK를 만들지 못했어요. 위쪽의 빨간 오류를 확인하세요.");
-        }
+        // 휴대폰 빌드(PhoneBuild.cs)에서 처음 설정이 안 되어 있으면 부른다
+        public static bool Ready() { return File.Exists(ScenePath) || Setup(); }
+        public static string Scene { get { return ScenePath; } }
     }
 }

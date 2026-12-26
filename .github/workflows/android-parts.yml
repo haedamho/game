@@ -1,0 +1,39 @@
+# 안드로이드 로그인·광고 코드가 진짜 구글 도구와 맞는지 본다. Unity 없이 작은 앱에 넣어 만들어 본다.
+name: 안드로이드 도구 확인
+on:
+  push:
+    branches: [main]
+    paths: ['Assets/Plugins/Android/**', 'Assets/Editor/android-libs.txt', '.github/workflows/android-parts.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - name: 작은 앱으로 만들기
+        run: |
+          mkdir -p /tmp/a/app/src/main/java/com/unity3d/player && cd /tmp/a
+          printf 'android.useAndroidX=true\norg.gradle.jvmargs=-Xmx4g\n' > gradle.properties
+          echo 'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }; dependencyResolutionManagement { repositories { google(); mavenCentral() } }; include ":app"' | tr ';' '\n' > settings.gradle
+          cat > app/build.gradle <<'G'
+          plugins { id 'com.android.application' version '8.10.0' }
+          android {
+            namespace 'com.ohsang.play.haedamho.test'
+            compileSdk 36
+            defaultConfig { minSdk 26; targetSdk 36; versionCode 1; versionName '1' }
+            compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+          }
+          dependencies {
+          G
+          sed "/^\s*$/d; s/.*/  implementation '&'/" "$GITHUB_WORKSPACE/Assets/Editor/android-libs.txt" >> app/build.gradle; echo '}' >> app/build.gradle
+          cp "$GITHUB_WORKSPACE"/Assets/Plugins/Android/*.java app/src/main/java/
+          mkdir -p app/src/main/java/com/ohsang/play/haedamho && mv app/src/main/java/*.java app/src/main/java/com/ohsang/play/haedamho/
+          echo 'package com.unity3d.player; public class UnityPlayer { public static void UnitySendMessage(String a, String b, String c) {} }' > app/src/main/java/com/unity3d/player/UnityPlayer.java
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application><meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/></application></manifest>' > app/src/main/AndroidManifest.xml
+          gradle --no-daemon :app:assembleDebug -q && ls -la app/build/outputs/apk/debug && echo "안드로이드 도구: OK"
+          grep -oE 'uses-permission android:name="[^"]+"' app/build/intermediates/merged_manifests/debug/*/AndroidManifest.xml | sort -u
