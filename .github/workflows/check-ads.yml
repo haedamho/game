@@ -1,0 +1,34 @@
+# 광고 ID가 Secrets에 제대로 들어갔는지 본다. 저장소가 공개라서 값은 절대 출력하지 않고 맞는지만 적는다.
+name: 광고 ID 확인
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 이름과 생김새 확인
+        env:
+          A_APP: ${{ secrets.ADMOB_ANDROID_APP_ID }}
+          A_AD: ${{ secrets.ADMOB_ANDROID_REWARDED_ID }}
+          I_APP: ${{ secrets.ADMOB_IOS_APP_ID }}
+          I_AD: ${{ secrets.ADMOB_IOS_REWARDED_ID }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          names = {'A_APP': ('ADMOB_ANDROID_APP_ID', '~'), 'A_AD': ('ADMOB_ANDROID_REWARDED_ID', '/'), 'I_APP': ('ADMOB_IOS_APP_ID', '~'), 'I_AD': ('ADMOB_IOS_REWARDED_ID', '/')}
+          bad = 0; v = {}
+          for k, (name, sep) in names.items():
+              x = v[k] = os.environ.get(k, '')
+              other = '/' if sep == '~' else '~'
+              if not x: r = '없음'
+              elif x != x.strip() or x.strip('"\'') != x: r = '앞뒤에 빈칸이나 따옴표가 있음'
+              elif re.fullmatch(r'ca-app-pub-\d{16}' + sep + r'\d{10}', x): r = '구글 시험용 ID임' if '3940256099942544' in x else 'OK'
+              elif re.fullmatch(r'ca-app-pub-\d{16}' + other + r'\d{10}', x): r = '앱 ID와 광고 단위 ID가 서로 바뀐 듯함'
+              else: r = '생김새가 다름'
+              bad += r != 'OK'; print(name + ': ' + r)
+          if not bad:
+              same = len({x[11:27] for x in v.values()}) == 1; uniq = len(set(v.values())) == 4
+              print('네 개가 같은 AdMob 계정: ' + ('OK' if same else '다름')); print('네 개가 서로 다른 값: ' + ('OK' if uniq else '같은 값이 있음')); bad += (not same) + (not uniq)
+          sys.exit(1 if bad else 0)
+          PY
