@@ -23,6 +23,9 @@ namespace Haedamho.Sim
     [Serializable]
     public class QuestDay { public int d, p; public bool changed, bonus; public List<QuestItem> l = new List<QuestItem>(); }
 
+    /// 오늘 광고로 받은 횟수
+    [Serializable] public class AdDay { public int d, fix, keep, bait; }
+
     [Serializable] public class ShopEvent { public long t = -1; public int n; public int left; }
 
     [Serializable]
@@ -40,6 +43,7 @@ namespace Haedamho.Sim
         public List<Tank> tanks = new List<Tank> { new Tank() };
         public ShopEvent ev = new ShopEvent();
         public QuestDay q = new QuestDay();
+        public AdDay ad = new AdDay();
         public bool atSea;                    // 바다에서 앱이 꺼졌는지
     }
 }

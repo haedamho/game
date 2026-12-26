@@ -10,12 +10,12 @@ namespace Haedamho
     public class Hud : UiBase
     {
         public Stick stick;
-        public Action press, release, home, enter, next, homeAfter, sunkOk, auto, menu, register;
+        public Action press, release, home, enter, next, homeAfter, sunkOk, keep, auto, menu, register;
         public string flash = ""; public float flashT;      // 잠깐 뜨는 글
         public float levelT;                                 // 레벨업 표시가 남은 시간
         public bool tut;                                     // 튜토리얼 중에는 단추를 줄인다
         public bool registered;                              // 방금 도감에 등록했는지
-        public int sunkFish, sunkXp; public bool sunkSafe;
+        public int sunkFish, sunkXp; public bool sunkSafe, sunkKept; GameObject keepB; Text keepT;
 
         SeaSim s; GameRules g;
         Text placeT, baitT, lvlT, cGrade, cLen, cXp, cLv, cPay, cDex, cQuest; RectTransform cBar; GameObject baitB, menuB, regB, lvl; RawImage baitP; int baitShown = -1;
@@ -85,6 +85,7 @@ namespace Haedamho
             Mark("next", Button("계속 낚시", c, Vector2.zero, 20, 20, 200, 52, Gold, OnGold, 16, delegate { if (next != null) next(); })); Mark("home", Button("귀환하기", c, Vector2.zero, 230, 20, 108, 52, Soft, Ink, 15, delegate { if (homeAfter != null) homeAfter(); }));
             var ed = Panel("끝", root, new Vector2(.5f, .5f), 0, 0, 330, 236, Cream, 22); end = ed.gameObject; endT = Label(ed, "배가 가라앉았어요", 23, Ink, TextAnchor.MiddleCenter, 0, 178, 330, 40); endS = Label(ed, "", 15, Ink, TextAnchor.UpperCenter, 20, 84, 290, 88); endS.horizontalOverflow = HorizontalWrapMode.Wrap;
             Button("마을로 돌아가기", ed, new Vector2(.5f, 0), 0, 20, 290, 50, Ink, Color.white, 16, delegate { if (sunkOk != null) sunkOk(); });
+            keepT = Button("광고 보고 물고기 지키기", ed, new Vector2(.5f, 0), 0, 80, 290, 50, Gold, OnGold, 16, delegate { if (keep != null) keep(); }); keepB = keepT.transform.parent.gameObject;
         }
 
         int Trip { get { int n = 0; foreach (var f in g.s.bag) if (f.trip) n++; return n; } }
@@ -131,7 +132,10 @@ namespace Haedamho
                 int us; double p = g.SellSum(new[] { f }, out us); Set(cPay, registered ? "도감에 넣었어요" : p.ToString("#,0") + (us > 0 ? " (이벤트 2배)" : "")); Set(cDex, registered ? "방금 등록했어요" : has ? "등록했어요" : "아직 없어요"); Set(cQuest, g.QuestLine(f));
             }
             Show(end, over && s.tm > .8f);
-            if (over) Set(endS, sunkSafe ? (sunkFish > 0 ? "이번에 잡은 " + sunkFish + "마리를 놓쳤어요. " : "") + "5레벨까지는 초보자 보호로 경험치는 그대로이고, 배는 말끔히 고쳐 드려요." : (sunkFish > 0 ? "이번에 잡은 " + sunkFish + "마리를 놓치고 " : "") + "경험치 " + sunkXp.ToString("#,0") + "을 잃었어요.");
+            // 광고로 물고기를 지킬 수 있으면 창을 키워 단추 자리를 만든다
+            bool offer = over && Ads.On && !tut && !sunkKept && g.CanKeep; Show(keepB, offer); float up = offer ? 60 : 0; ((RectTransform)end.transform).sizeDelta = new Vector2(330, 236 + up); endT.rectTransform.anchoredPosition = new Vector2(0, 178 + up); endS.rectTransform.anchoredPosition = new Vector2(20, 84 + up); if (offer) Set(keepT, "광고 보고 물고기 " + sunkFish + "마리 지키기");
+            if (over && sunkKept) Set(endS, "물고기 " + sunkFish + "마리를 모두 지켰어요! 마을에 가면 소지품에 있어요." + (sunkXp > 0 ? " 경험치는 " + sunkXp.ToString("#,0") + "을 잃었어요." : ""));
+            else if (over) Set(endS, sunkSafe ? (sunkFish > 0 ? "이번에 잡은 " + sunkFish + "마리를 놓쳤어요. " : "") + "5레벨까지는 초보자 보호로 경험치는 그대로이고, 배는 말끔히 고쳐 드려요." : (sunkFish > 0 ? "이번에 잡은 " + sunkFish + "마리를 놓치고 " : "") + "경험치 " + sunkXp.ToString("#,0") + "을 잃었어요.");
         }
     }
 }

@@ -112,9 +112,25 @@ namespace Haedamho.Sim
         /// 침몰. 이번에 잡은 물고기와 경험치 10%를 잃고 배는 30%. 5레벨까지는 경험치를 지키고 배를 고쳐 준다.
         public void Sink(out int lost, out int xp)
         {
-            bool nb = s.lv <= 5; lost = s.bag.Count(f => f.trip); xp = nb ? 0 : (int)(s.xp * .1); if (!nb) s.xp = Math.Floor(s.xp * .9);
+            bool nb = s.lv <= 5; lostFish = s.bag.Where(f => f.trip).ToList(); lost = lostFish.Count; xp = nb ? 0 : (int)(s.xp * .1); if (!nb) s.xp = Math.Floor(s.xp * .9);
             s.bag.RemoveAll(f => f.trip); tripList.Clear(); s.dur = nb ? MaxDur : MaxDur * .3f; s.last = Ms(); s.atSea = false;
         }
+
+        // ---------- 광고 보상 ----------
+        public const int AdFixMost = 3, AdKeepMost = 1, AdBaitMost = 2, AdBaitCount = 5, AdBaitKind = 2; const float AdFix = .3f;
+        /// 방금 침몰해서 잃은 물고기. 마을로 돌아가면 비운다
+        List<Fish> lostFish = new List<Fish>();
+        AdDay Ad { get { if (s.ad == null || s.ad.d != Day) s.ad = new AdDay { d = Day }; return s.ad; } }
+        public int AdFixLeft { get { return Math.Max(0, AdFixMost - Ad.fix); } }
+        public int AdBaitLeft { get { return Math.Max(0, AdBaitMost - Ad.bait); } }
+        public bool CanAdFix { get { return RepairCost > 0 && AdFixLeft > 0; } }
+        public bool CanKeep { get { return lostFish.Count > 0 && Ad.keep < AdKeepMost; } }
+        /// 배를 최대 내구도의 30%만큼 고친다
+        public bool AdRepair() { if (!CanAdFix) return false; Ad.fix++; s.dur = Math.Min(MaxDur, s.dur + MaxDur * AdFix); return true; }
+        public bool AdBait() { if (AdBaitLeft <= 0) return false; Ad.bait++; s.baits[AdBaitKind] += AdBaitCount; return true; }
+        /// 침몰로 잃은 물고기를 되찾는다. 의뢰에는 세지 않는다. 되찾은 마리 수를 돌려준다
+        public int AdKeep() { if (!CanKeep) return 0; Ad.keep++; int n = lostFish.Count; foreach (var f in lostFish) f.trip = false; s.bag.InsertRange(0, lostFish); lostFish.Clear(); return n; }
+        public void LeaveSunk() { lostFish.Clear(); }
 
         /// 바다에서 앱이 꺼졌으면 다음에 켤 때 마을에서 시작한다. 잡은 것은 지킨다.
         public void Resume() { if (!s.atSea) return; foreach (var f in s.bag) f.trip = false; s.last = Ms(); s.atSea = false; }
@@ -273,8 +289,9 @@ namespace Haedamho.Sim
         public bool Claim(QuestItem q) { if (q.got || q.t < q.n) return false; q.got = true; s.gold += QuestPay; Track.E("quest", "one"); return true; }
         public bool CanBonus { get { return s.q.l.Count == 3 && !s.q.bonus && s.q.l.All(q => q.got); } }
         public bool ClaimBonus() { if (!CanBonus) return false; s.q.bonus = true; s.baits[1] += 5; Track.E("quest", "bonus"); return true; }
-        /// 하루에 한 번 무료로 바꾼다. 광고로 바꾸기는 광고를 붙일 때 넣는다.
-        public bool CanSwap(QuestItem q) { return !s.q.changed && !q.swapped && q.t < q.n; }
+        /// 의뢰마다 하루에 한 번 바꾼다. 첫 번째는 무료이고 그다음부터는 광고를 본다.
+        public bool CanSwap(QuestItem q) { return !q.swapped && q.t < q.n; }
+        public bool SwapNeedsAd { get { return s.q.changed; } }
         public bool Swap(int i) { var q = s.q.l[i]; if (!CanSwap(q)) return false; var g = Groups[i].Where(k => k != q.k).ToArray(); s.q.l[i] = NewQuest(g[rng.Next(g.Length)], s.q.p); s.q.l[i].swapped = true; s.q.changed = true; Track.E("quest_swap"); return true; }
         public bool QuestReward { get { return s.q.l.Count == 3 && (s.q.l.Any(q => q.t >= q.n && !q.got) || CanBonus); } }
 

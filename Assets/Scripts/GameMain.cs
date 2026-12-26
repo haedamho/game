@@ -66,13 +66,15 @@ namespace Haedamho
             hud.next = delegate { sim.Next(); }; hud.auto = delegate { auto = !auto; }; hud.menu = delegate { sim.Release(); ui.OpenMenu(); };
             hud.homeAfter = delegate { sim.Next(); if (!sim.returning) sim.ToggleReturn(); };
             hud.register = delegate { if (sim.current != null && rules.Register(sim.current.n, sim.current) == 0) { hud.registered = true; Sfx.Play("stamp", .8f); Save(); } };
-            hud.sunkOk = delegate { ui.Fade(delegate { ToTown(""); }); };
+            hud.keep = delegate { Ads.Show("keep", delegate(bool ok) { if (!ok || rules.AdKeep() == 0) return; hud.sunkKept = true; Sfx.Play("good", .7f); Store.Save(rules.s); }, delegate(string t) { ui.Toast(t, 2.8f); }); };
+            hud.sunkOk = delegate { if (Ads.Busy) return; rules.LeaveSunk(); ui.Fade(delegate { ToTown(""); }); };
             Action swap = delegate { picked = true; view.Low = !view.Low; PlayerPrefs.SetInt("low", view.Low ? 1 : 0); PlayerPrefs.Save(); };
 
             ui = new GameObject("마을 글자").AddComponent<TownUi>(); ui.transform.SetParent(transform, false); ui.Build(rules, town);
             ui.save = Save; ui.depart = delegate { ui.Fade(ToSea); }; ui.go = GoPlace; ui.quality = swap; ui.qualityName = delegate { return (view.Low ? "가볍게" : "높게") + " 초당 " + Mathf.RoundToInt(fps) + "장"; };
             tutor = new GameObject("튜토리얼 글자").AddComponent<Tutorial>(); tutor.transform.SetParent(transform, false); tutor.inTown = delegate { return inTown; }; tutor.busy = delegate { return ui.Fading || ended && !inTown; }; tutor.save = Save; tutor.Build(rules, sim, ui);
             tutor.leaveSea = delegate { ended = true; ui.Fade(delegate { rules.s.dur = sim.dur; rules.Resume(); ToTown("튜토리얼을 건너뛰었어요"); }); }; ui.onSell = tutor.Sold; ui.onPut = tutor.PutIn; ui.onForge = tutor.Forged;
+            Ads.player = null; if (Application.isEditor) TestAd.Use(transform);
             ToTown(""); ui.Lift();
 #if UNITY_EDITOR
             if (check) gameObject.AddComponent<AutoCheck>();
@@ -106,7 +108,7 @@ namespace Haedamho
         {
             float raw = Time.unscaledDeltaTime, dt = Mathf.Min(.05f, raw); clock += dt;
 #if ENABLE_LEGACY_INPUT_MANAGER
-            if (Input.GetKeyDown(KeyCode.Escape)) ui.Back();
+            if (Input.GetKeyDown(KeyCode.Escape) && !Ads.Busy) ui.Back();
 #endif
             if (inTown) TownStep(dt); else SeaStep(dt);
             ui.tut = hud.tut = tutor.On && tutor.Step < 9; hud.tut &= sim.tut; tutor.Tick(dt); ui.Always(dt);
@@ -149,7 +151,7 @@ namespace Haedamho
             if (!ui.DexOpen) { int n = Mathf.Max(1, Mathf.CeilToInt(dt / (1 / 60f) - .01f)); for (int i = 0; i < n; i++) sim.Step(dt / n); view.Draw(dt); }
 
             if (!ended && sim.mode == Mode.Arrive) { ended = true; Track.E("game_end", Bag(rules.tripList.Count), sim.tut ? "tut" : "play", rules.s.spot); Track.E("trip_time", Track.Minutes(trip), "home", rules.s.spot); rules.s.dur = sim.dur; string note = rules.Home(sim.reefHits); Store.Save(rules.s); ui.Fade(delegate { ToTown(note != "" ? note : "마을에 돌아왔어요"); }); }
-            if (!ended && sim.mode == Mode.Over) { ended = true; hud.sunkSafe = rules.s.lv <= 5; rules.Sink(out hud.sunkFish, out hud.sunkXp); Track.E("sink", Bag(hud.sunkFish), "", rules.s.spot); Track.E("trip_time", Track.Minutes(trip), "sink", rules.s.spot); Store.Save(rules.s); }
+            if (!ended && sim.mode == Mode.Over) { ended = true; hud.sunkKept = false; hud.sunkSafe = rules.s.lv <= 5; rules.Sink(out hud.sunkFish, out hud.sunkXp); Track.E("sink", Bag(hud.sunkFish), "", rules.s.spot); Track.E("trip_time", Track.Minutes(trip), "sink", rules.s.spot); Store.Save(rules.s); }
             sound.Tick(dt, ui.DexOpen); Sfx.Hold("music", 0, 1, true); Sfx.Hold("under", 0); Sfx.Hold("fire", 0);
             hud.Refresh(auto, fps, view.Low);
         }

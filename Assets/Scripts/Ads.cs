@@ -1,0 +1,54 @@
+// 보상 광고를 여는 창구. 끝까지 봤을 때만 done(true)로 알려 준다.
+// PC에서는 시험 광고 화면이 나오고, 휴대폰은 광고 도구를 붙일 때까지 광고 단추가 보이지 않는다.
+using System;
+using Haedamho.Sim;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Haedamho
+{
+    public static class Ads
+    {
+        /// 휴대폰용 광고 도구를 붙이면 여기에 연결한다. 끝까지 봤으면 true, 닫았으면 false, 광고가 없으면 null
+        public static Action<Action<bool?>> player;
+        /// 지금 광고 단추를 보여도 되는지
+        public static bool On { get { return player != null; } }
+        /// 광고가 떠 있는 동안 다른 단추를 막는다
+        public static bool Busy { get; private set; }
+
+        /// place: repair 배 수리, quest 의뢰 바꾸기, keep 물고기 지키기, bait 무료 찌
+        public static void Show(string place, Action<bool> done, Action<string> say)
+        {
+            if (Busy || player == null) return; Busy = true; AudioListener.pause = true; bool ended = false;
+            player(delegate(bool? seen)
+            {
+                if (ended) return; ended = true; Busy = false; AudioListener.pause = false; Track.E("ad", seen == null ? "none" : seen.Value ? "done" : "skip", place);
+                if (seen == null) { if (say != null) say("지금은 볼 수 있는 광고가 없어요. 잠시 뒤에 다시 눌러 주세요"); } else if (!seen.Value && say != null) say("광고를 끝까지 봐야 받을 수 있어요");
+                done(seen == true);
+            });
+        }
+    }
+
+    /// PC에서 광고 대신 뜨는 시험 화면
+    public class TestAd : UiBase
+    {
+        /// 몇 초 봐야 보상을 받는지
+        public static float Seconds = 3;
+        Text left, close; float t; Action<bool?> done;
+
+        public static void Use(Transform parent)
+        {
+            var a = new GameObject("시험 광고").AddComponent<TestAd>(); a.transform.SetParent(parent, false); a.Build(); Ads.player = a.Open;
+        }
+        void Build()
+        {
+            MakeCanvas("시험 광고 화면", 20); var bg = Panel("바탕", root.parent, Vector2.zero, 0, 0, 10, 10, new Color32(20, 26, 32, 255), 1); Fill(bg); bg.GetComponent<Image>().raycastTarget = true;
+            var mid = new Vector2(.5f, .5f); var c = Panel("광고 자리", bg, mid, 0, 20, 300, 250, Cream, 20); Label(c, "시험 광고", 26, Ink, TextAnchor.MiddleCenter, 0, 130, 300, 40); Label(c, "휴대폰에서는 여기에\n진짜 광고가 나와요", 15, Sub, TextAnchor.MiddleCenter, 0, 70, 300, 50);
+            left = Label(c, "", 15, Ink, TextAnchor.MiddleCenter, 0, 24, 300, 30); close = Button("닫기", bg, mid, 0, -160, 200, 50, Gold, OnGold, 16, Close); root.parent.gameObject.SetActive(false);
+        }
+        void Open(Action<bool?> d) { done = d; t = Seconds; root.parent.gameObject.SetActive(true); Tick(0); }
+        void Update() { if (done != null) Tick(Mathf.Min(.1f, Time.unscaledDeltaTime)); }
+        public void Tick(float dt) { t = Mathf.Max(0, t - dt); Set(left, t > 0 ? Mathf.CeilToInt(t) + "초 뒤에 보상을 받아요" : "다 봤어요!"); Set(close, t > 0 ? "보상 없이 닫기" : "보상 받기"); }
+        public void Close() { if (done == null) return; var d = done; done = null; root.parent.gameObject.SetActive(false); d(t <= 0); }
+    }
+}

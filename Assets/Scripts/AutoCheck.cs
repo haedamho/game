@@ -63,11 +63,11 @@ namespace Haedamho
             yield return Snap("마을"); if (g.Town.Forging) Line("!! 강화 중");
             foreach (var k in TownView.Places) { var b = g.Town.ScreenBox(k); Line("   " + k + " 칸 " + b.x.ToString("0") + "," + b.y.ToString("0") + " " + b.width.ToString("0") + "x" + b.height.ToString("0")); }
             foreach (var q in new[] { "shop,.35,.5,상점", "smith,.6,.5,대장간", "pier,.5,.45,선착장", "aqua,.5,.6,수족관", "pier,.93,.35,선착장" }) { var w = q.Split(','); var b = g.Town.ScreenBox(w[0]); PointAt(new Vector2(b.x + b.width * float.Parse(w[1], System.Globalization.CultureInfo.InvariantCulture), b.y + b.height * float.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture)), w[3]); }
-            ui.Open("shop"); yield return Wait(3); yield return Snap("상점 팔기"); long g0 = R.s.gold; int c0 = R.s.bag.Count; yield return Tap("G", 0); yield return Wait(.6f); Line("   한 마리 팔기: 골드 +" + (R.s.gold - g0) + ", 소지품 " + c0 + " → " + R.s.bag.Count); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("상점 찌");
+            ui.Open("shop"); yield return Wait(3); yield return Snap("상점 팔기"); long g0 = R.s.gold; int c0 = R.s.bag.Count; yield return Tap("G", 0); yield return Wait(.6f); Line("   한 마리 팔기: 골드 +" + (R.s.gold - g0) + ", 소지품 " + c0 + " → " + R.s.bag.Count); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("상점 찌"); int sq = R.s.baits[2]; yield return Watch("광고 보기", "시험 광고"); Line("   광고로 오징어 찌 " + sq + " → " + R.s.baits[2]);
             ui.Open("town"); yield return Wait(1.5f); ui.Open("smith"); yield return Wait(3); yield return Snap("대장간"); int r0 = R.s.rod; ui.CheckHit(false); yield return Wait(.75f); yield return Snap("강화 들기"); yield return Wait(.27f); yield return Snap("강화 치기"); yield return Wait(2.6f); yield return Snap("강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8); Line("   낚싯대 " + r0 + " → " + R.s.rod + "레벨");
-            ui.Open("town"); yield return Wait(1.5f); ui.Open("pier"); yield return Wait(3); yield return Snap("선착장 출항"); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("선착장 수리와 강화"); ui.CheckHit(true); yield return Wait(3.9f); yield return Snap("배 강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8);
+            ui.Open("town"); yield return Wait(1.5f); ui.Open("pier"); yield return Wait(3); yield return Snap("선착장 출항"); ui.CheckTab(1); yield return Wait(.5f); yield return Snap("선착장 수리와 강화"); float d0 = R.s.dur; yield return Watch("광고 보고 30%", ""); Line("   광고로 배 수리 " + d0.ToString("0") + " → " + R.s.dur.ToString("0")); ui.CheckHit(true); yield return Wait(3.9f); yield return Snap("배 강화 결과"); yield return Until(delegate { return !ui.Busy; }, 8);
             ui.Open("town"); yield return Wait(1); ui.Open("aqua"); yield return Wait(1.5f); yield return Snap("수족관"); ui.CheckShut(true); yield return Wait(1.2f); yield return Snap("수족관 넓게 보기"); ui.Open("town"); yield return Wait(1);
-            ui.OpenMenu(); yield return Wait(.3f); yield return Snap("메뉴"); ui.CheckClose(); ui.OpenSet(); yield return Wait(.3f); yield return Snap("설정"); ui.CheckClose(); ui.OpenDex(); yield return Wait(.4f); yield return Snap("도감"); ui.CheckClose(); ui.OpenQuest(); yield return Wait(.4f); yield return Snap("의뢰"); ui.CheckClose();
+            ui.OpenMenu(); yield return Wait(.3f); yield return Snap("메뉴"); ui.CheckClose(); ui.OpenSet(); yield return Wait(.3f); yield return Snap("설정"); ui.CheckClose(); ui.OpenDex(); yield return Wait(.4f); yield return Snap("도감"); ui.CheckClose(); ui.OpenQuest(); yield return Wait(.4f); yield return Snap("의뢰"); R.Swap(0); ui.OpenQuest(); yield return Wait(.3f); yield return Watch("광고 보고", ""); yield return Snap("의뢰를 광고로 바꾼 뒤"); ui.CheckClose();
             R.announce = 4; ui.Arrive(); yield return Wait(.4f); yield return Snap("새 낚시터 안내"); ui.CheckClose(); R.s.sel = 1; R.s.dur = R.MaxDur;
 
             // 실제로 나가서 한 번 몰고, 낚고, 돌아온다
@@ -105,7 +105,8 @@ namespace Haedamho
             if (!s.returning) s.ToggleReturn(); yield return new WaitForSecondsRealtime(.5f); yield return Snap("귀환 시작");
             yield return Sail(delegate { return s.CanEnter; }, 90); s.Release(); yield return Snap("마을 앞"); s.Enter(); yield return Until(delegate { return g.InTown; }, 6); yield return Wait(1); yield return Snap("마을에 돌아옴");
             R.s.sel = 3; ui.depart(); yield return Until(delegate { return !g.InTown; }, 5); yield return Wait(1.5f); yield return Snap("안개 만"); ui.CheckClose();
-            s.dur = .3f; yield return new WaitForSecondsRealtime(2.5f); yield return Snap("침몰");
+            R.s.bag.Add(new Fish { n = 3, l = 20, at = 3, trip = true }); R.s.bag.Add(new Fish { n = 8, l = 30, at = 3, trip = true }); int b0 = R.s.bag.Count;
+            s.dur = .3f; yield return new WaitForSecondsRealtime(2.5f); yield return Snap("침몰"); yield return Watch("지키기", ""); yield return Snap("침몰 뒤 물고기 지킴"); Line("   물고기 " + b0 + " → " + R.s.bag.Count + "마리");
 
             // 속도
             s.Begin(SeaOptions.For(1, 1, 1, 100)); GameMain.Me.View.Snap(); Application.targetFrameRate = -1; bool low = GameMain.Me.View.Low;
@@ -159,6 +160,14 @@ namespace Haedamho
             foreach (var b in Object.FindObjectsByType<Button>()) { var t = b.GetComponentInChildren<Text>(); if (t == null || !t.text.EndsWith(tail) || !b.transform.IsChildOf(GameMain.Me.Ui.Root)) continue; if (i-- > 0) continue; b.onClick.Invoke(); yield break; }
             Line("!! 버튼을 못 찾음: " + tail);
         }
+
+        // 광고 단추를 누르고 시험 광고를 끝까지 본다
+        IEnumerator Watch(string button, string snap)
+        {
+            TestAd.Seconds = .5f; Press(button); yield return Wait(.2f); if (!Ads.Busy) { Line("!! 광고가 안 열림: " + button); yield break; }
+            if (snap != "") yield return Snap(snap); yield return Wait(.8f); Press("보상 받기"); yield return Wait(.6f); if (Ads.Busy) Line("!! 광고가 안 닫힘: " + button);
+        }
+        void Press(string has) { foreach (var b in Object.FindObjectsByType<Button>()) { var t = b.GetComponentInChildren<Text>(); if (t != null && t.text.Contains(has)) { b.onClick.Invoke(); return; } } Line("!! 버튼을 못 찾음: " + has); }
 
         // 화면의 한 점을 눌렀을 때 무엇이 눌리는지
         void PointAt(Vector2 p, string want)
