@@ -15,7 +15,18 @@ namespace Haedamho.EditorTools
     {
         const string ScenePath = "Assets/Scenes/Sea.unity", UrpPath = "Assets/Settings/HaedamURP.asset", FlagPath = "Check/run.flag";
 
-        static HaedamSetup() { EditorApplication.delayCall += delegate { if (EditorApplication.isPlayingOrWillChangePlaymode) return; if (!File.Exists(ScenePath) && !Setup()) return; if (File.Exists(FlagPath)) { File.Delete(FlagPath); RunCheck(); } }; }
+        // 창이 뒤에 있거나 Unity가 이미 열려 있어도 놓치지 않게, 1초마다 점검 표시가 있는지 본다
+        static double next; static bool ready;
+        static HaedamSetup() { EditorApplication.update += Tick; }
+        static void Tick()
+        {
+            if (EditorApplication.timeSinceStartup < next || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+            next = EditorApplication.timeSinceStartup + 1;
+            if (!ready) { if (!File.Exists(ScenePath) && !Setup()) { next += 60; return; } ready = true; }
+            if (!File.Exists(FlagPath)) return;
+            AssetDatabase.Refresh(); if (EditorApplication.isCompiling) return; // 새로 받은 코드부터 읽는다
+            File.Delete(FlagPath); RunCheck();
+        }
 
         [MenuItem("해담호/처음 설정 다시 하기")]
         static void SetupMenu() { Setup(); }

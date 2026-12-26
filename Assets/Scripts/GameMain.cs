@@ -26,7 +26,7 @@ namespace Haedamho
         TownUi ui;
         Tutorial tutor;
         SeaSound sound;
-        Cloud cloud; public Cloud Account { get { return cloud; } } public PcServer Pc;
+        Cloud cloud; public Cloud Account { get { return cloud; } } [System.NonSerialized] public PcServer Pc;
         public Tutorial Tutor { get { return tutor; } }
         bool auto, picked, keyHeld, inTown = true, ended;
         float fps = 60, slow, still, clock, townTick, trip;
