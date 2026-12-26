@@ -127,7 +127,7 @@ namespace Haedamho
         void TownSound(float dt)
         {
             string p = ui.place; bool under = p == "aqua"; Sfx.Hold("sea", under ? 0 : p == "pier" ? .55f : p == "town" ? .4f : .18f); Sfx.Hold("under", under ? .9f : 0); Sfx.Hold("fire", p == "smith" ? .8f : p == "town" ? .06f : 0);
-            Sfx.Hold("storm", 0); Sfx.Hold("engine", 0); Sfx.Hold("reel", 0); Sfx.Hold("music", under ? .28f : ui.Busy ? .18f : .42f, 1, true); Sfx.Hold("seasong", 0, 1, true);
+            Sfx.Hold("storm", 0); Sfx.Hold("engine", 0); Sfx.Hold("reel", 0); Sfx.Hold("music", under ? .42f : ui.Busy ? .30f : .52f, 1, true); Sfx.Hold("seasong", 0, 1, true);
             gull -= dt; if (gull <= 0) { gull = UnityEngine.Random.Range(11f, 26f); if (p == "town" || p == "pier") Sfx.Play(UnityEngine.Random.value < .5f ? "gull1" : "gull2", UnityEngine.Random.Range(.15f, .32f), UnityEngine.Random.Range(.92f, 1.08f)); }
         }
 

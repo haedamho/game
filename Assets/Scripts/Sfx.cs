@@ -23,6 +23,8 @@ namespace Haedamho
         static int Level(string k) { int now = PlayerPrefs.GetInt(k, 2); return Mathf.Clamp(PlayerPrefs.GetInt(k + "L", now > 0 ? now : 2), 1, 3); }
         static void Put(string k, int v) { PlayerPrefs.SetInt(k, v); PlayerPrefs.Save(); }
         static readonly float[] Vol = { 0, .3f, .65f, 1 };
+        // 배경음악이 묻히지 않게 효과음 전체를 낮춘다. 파도와 엔진처럼 계속 나는 소리는 더 많이 낮춘다
+        const float Once = .6f, Steady = .4f;
         /// 자동 점검에서 어떤 소리가 났는지 센다
         public static readonly Dictionary<string, int> Played = new Dictionary<string, int>(); public static readonly List<string> Missing = new List<string>();
 
@@ -36,7 +38,7 @@ namespace Haedamho
         public static void Play(string n, float vol = 1, float pitch = 1)
         {
             if (me == null) return; float t = Time.unscaledTime, o; if (last.TryGetValue(n, out o) && t - o < .04f) return; last[n] = t;
-            int k; Played.TryGetValue(n, out k); Played[n] = k + 1; var c = Clip(n); float v = vol * Vol[Mathf.Clamp(Effect, 0, 3)]; if (c == null || v <= 0) return;
+            int k; Played.TryGetValue(n, out k); Played[n] = k + 1; var c = Clip(n); float v = vol * Once * Vol[Mathf.Clamp(Effect, 0, 3)]; if (c == null || v <= 0) return;
             var a = me.pool[me.next]; me.next = (me.next + 1) % me.pool.Length; a.Stop(); a.clip = c; a.volume = v; a.pitch = pitch; a.Play();
         }
 
@@ -55,7 +57,7 @@ namespace Haedamho
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
             foreach (var p in loops)
             {
-                var l = p.Value; if (l.a.clip == null) continue; float v = l.want * Vol[Mathf.Clamp(l.music ? Music : Effect, 0, 3)];
+                var l = p.Value; if (l.a.clip == null) continue; float v = l.want * (l.music ? 1 : Steady) * Vol[Mathf.Clamp(l.music ? Music : Effect, 0, 3)];
                 l.a.volume = Mathf.MoveTowards(l.a.volume, v, dt * (l.music ? .5f : p.Key == "reel" ? 6 : 1.4f)); l.a.pitch = Mathf.Lerp(l.a.pitch, l.pitch, 1 - Mathf.Exp(-dt * 6));
                 if (l.a.volume > .001f) { if (!l.a.isPlaying) l.a.Play(); } else if (l.a.isPlaying) l.a.Pause();
             }
@@ -73,10 +75,10 @@ namespace Haedamho
         {
             bool run = !paused && s.mode != Sim.Mode.Over; float sp = Mathf.Clamp01(Mathf.Abs(s.v) / 6);
             // 음악은 폭풍이 오면 작아지고, 입질과 줄다리기 때는 물러나서 중요한 소리가 들리게 한다. 도감이나 설정을 열어도 이어진다
-            var m = s.mode; float song = m == Sim.Mode.Over ? 0 : m == Sim.Mode.Bite || m == Sim.Mode.Pull ? .15f : m == Sim.Mode.Caught ? .22f : .38f; Sfx.Hold("seasong", song * (1 - s.storm * .5f), 1, true);
-            Sfx.Hold("sea", .8f - s.storm * .3f); Sfx.Hold("storm", s.storm * .9f);
+            var m = s.mode; float song = m == Sim.Mode.Over ? 0 : m == Sim.Mode.Bite || m == Sim.Mode.Pull ? .32f : m == Sim.Mode.Caught ? .40f : .55f; Sfx.Hold("seasong", song * (1 - s.storm * .5f), 1, true);
+            Sfx.Hold("sea", .8f - s.storm * .3f); Sfx.Hold("storm", s.storm * 1.1f);
             Sfx.Hold("engine", run && (s.mode == Sim.Mode.Sail || sp > .1f) ? .10f + sp * .42f : 0, .82f + sp * .5f);
-            Sfx.Hold("reel", s.mode == Sim.Mode.Pull && s.held && run ? .5f : 0, .85f + s.ten * .4f); if (paused) return;
+            Sfx.Hold("reel", s.mode == Sim.Mode.Pull && s.held && run ? .9f : 0, .85f + s.ten * .4f); if (paused) return;
 
             if (s.mode != mode)
             {
