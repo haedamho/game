@@ -39,6 +39,7 @@ namespace Haedamho
             string k = type + ": " + msg + "\n    " + stack.Split('\n')[0]; int n; logs.TryGetValue(k, out n); logs[k] = n + 1;
         }
 
+        static string On(string n) { return Sfx.Sounding(n) ? "남" : "안 남"; }
         IEnumerator Start()
         {
             UnityEditor.SessionState.EraseBool(Key);
@@ -71,6 +72,9 @@ namespace Haedamho
 
             // 실제로 나가서 한 번 몰고, 낚고, 돌아온다
             ui.depart(); yield return Until(delegate { return !g.InTown; }, 5); yield return Wait(1); yield return Snap("출발");
+            // 소리 스위치가 정말 소리를 멈추는지. 점검이 끝나면 원래 설정으로 돌려놓는다
+            bool fx = Sfx.EffectOn, mu = Sfx.MusicOn; Sfx.EffectOn = Sfx.MusicOn = true; yield return Wait(1.5f); Line("소리 모두 켬: 바다 음악 " + On("seasong") + ", 마을 음악 " + On("music") + ", 파도 " + On("sea"));
+            Sfx.MusicOn = false; yield return Wait(1.5f); Line("음악만 끔: 바다 음악 " + On("seasong") + ", 파도 " + On("sea")); Sfx.MusicOn = true; Sfx.EffectOn = false; yield return Wait(1.5f); Line("효과음만 끔: 바다 음악 " + On("seasong") + ", 파도 " + On("sea")); Sfx.EffectOn = fx; Sfx.MusicOn = mu;
             s.Press(); yield return new WaitForSecondsRealtime(2.5f); yield return Snap("앞으로 가기");
             Line("2.5초 전진한 뒤 속도 " + s.v.ToString("0.00") + ", 이동 " + Mathf.Sqrt(s.x * s.x + s.z * s.z).ToString("0.0") + "m");
             yield return Sail(delegate { return s.near; }, 60); s.Release(); yield return Snap("포인트 도착");

@@ -345,7 +345,7 @@ namespace Haedamho
             for (int j = 0; j < 2; j++)
             {
                 bool mus = j == 1, on = mus ? Sfx.MusicOn : Sfx.EffectOn; int now = mus ? Sfx.MusicLevel : Sfx.EffectLevel; var c = Panel(mus ? "배경음악" : "효과음", r, new Vector2(.5f, 1), 0, -72 - j * 134, 358, 124, Color.white, 16);
-                T(c, mus ? "배경음악" : "효과음", 17, Ink, 16, 10, 200, 26); T(c, mus ? "마을에서 흘러요" : "바다, 배, 낚시, 단추 소리", 12, Sub, 16, 36, 220, 20);
+                T(c, mus ? "배경음악" : "효과음", 17, Ink, 16, 10, 200, 26); T(c, mus ? "마을과 바다에서 흘러요" : "바다, 배, 낚시, 단추 소리", 12, Sub, 16, 36, 220, 20);
                 Switch(c, on, delegate { if (mus) Sfx.MusicOn = !on; else Sfx.EffectOn = !on; if (!mus && !on) Sfx.Play("coin", .8f); DrawSet(); });
                 for (int i = 1; i < 4; i++) { int k = i; bool me = on && now == i; B(c, lv[i], 12 + (i - 1) * 113, 68, 108, 44, me ? Ink : Soft, me ? Color.white : on ? Ink : OffInk, 14, delegate { if (mus) { Sfx.MusicLevel = k; Sfx.MusicOn = true; } else { Sfx.EffectLevel = k; Sfx.EffectOn = true; Sfx.Play("coin", .8f); } DrawSet(); }); }
             }

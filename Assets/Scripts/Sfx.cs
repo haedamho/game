@@ -47,6 +47,9 @@ namespace Haedamho
             l.want = vol; l.pitch = pitch;
         }
 
+        /// 자동 점검: 계속 도는 소리가 지금 실제로 나고 있는지
+        public static bool Sounding(string n) { Loop l; return me != null && me.loops.TryGetValue(n, out l) && l.a.isPlaying && l.a.volume > .001f; }
+
         void Update()
         {
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
@@ -69,6 +72,8 @@ namespace Haedamho
         public void Tick(float dt, bool paused)
         {
             bool run = !paused && s.mode != Sim.Mode.Over; float sp = Mathf.Clamp01(Mathf.Abs(s.v) / 6);
+            // 음악은 폭풍이 오면 작아지고, 입질과 줄다리기 때는 물러나서 중요한 소리가 들리게 한다. 도감이나 설정을 열어도 이어진다
+            var m = s.mode; float song = m == Sim.Mode.Over ? 0 : m == Sim.Mode.Bite || m == Sim.Mode.Pull ? .15f : m == Sim.Mode.Caught ? .22f : .38f; Sfx.Hold("seasong", song * (1 - s.storm * .5f), 1, true);
             Sfx.Hold("sea", .8f - s.storm * .3f); Sfx.Hold("storm", s.storm * .9f);
             Sfx.Hold("engine", run && (s.mode == Sim.Mode.Sail || sp > .1f) ? .10f + sp * .42f : 0, .82f + sp * .5f);
             Sfx.Hold("reel", s.mode == Sim.Mode.Pull && s.held && run ? .5f : 0, .85f + s.ten * .4f); if (paused) return;
