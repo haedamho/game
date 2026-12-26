@@ -13,8 +13,7 @@ namespace Haedamho.EditorTools
 #if UNITY_ANDROID
     public class AndroidParts : UnityEditor.Android.IPostGenerateGradleAndroidProject
     {
-        // 광고 ID가 없으면 구글이 정해 둔 시험용 앱 ID를 넣는다
-        const string Mark = "// 해담호 도구", TestApp = "ca-app-pub-3940256099942544~3347511713", Ns = "http://schemas.android.com/apk/res/android";
+        const string Mark = "// 해담호 도구", TestApp = "ca-app-pub-3940256099942544~3347511713", TestAd = "ca-app-pub-3940256099942544/5224354917", Ns = "http://schemas.android.com/apk/res/android";
         public int callbackOrder { get { return 10; } }
         public void OnPostGenerateGradleAndroidProject(string path)
         {
@@ -24,40 +23,52 @@ namespace Haedamho.EditorTools
             if (!g.Contains("android.useAndroidX")) File.WriteAllText(p, g + "\nandroid.useAndroidX=true\n");
             // 게임이 이름으로 부르는 코드라 줄이기에서 빠지지 않게 한다
             string k = Path.Combine(path, "proguard-unity.txt"); if (File.Exists(k) && !File.ReadAllText(k).Contains("com.ohsang.play.haedamho")) File.AppendAllText(k, "\n-keep class com.ohsang.play.haedamho.** { *; }\n-keep class com.google.android.libraries.identity.googleid.** { *; }\n-keep class androidx.credentials.playservices.** { *; }\n");
-            string mf = Path.Combine(path, "src", "main", "AndroidManifest.xml"); var x = new System.Xml.XmlDocument(); x.Load(mf); var app = (System.Xml.XmlElement)x.SelectSingleNode("/manifest/application"); const string key = "com.google.android.gms.ads.APPLICATION_ID"; System.Xml.XmlElement m = null;
-            foreach (System.Xml.XmlNode n in app.ChildNodes) { var e = n as System.Xml.XmlElement; if (e != null && e.GetAttribute("name", Ns) == key) m = e; }
+            // 광고 ID 자리에는 구글 시험용 값을 넣는다. 스토어용은 서명할 때 같은 길이의 진짜 값으로 바꾼다
+            string mf = Path.Combine(path, "src", "main", "AndroidManifest.xml"); var x = new System.Xml.XmlDocument(); x.Load(mf); var app = (System.Xml.XmlElement)x.SelectSingleNode("/manifest/application");
+            Meta(x, app, "com.google.android.gms.ads.APPLICATION_ID", TestApp); Meta(x, app, "com.ohsang.play.haedamho.REWARD_AD", TestAd); x.Save(mf);
+        }
+        static void Meta(System.Xml.XmlDocument x, System.Xml.XmlElement app, string key, string value)
+        {
+            System.Xml.XmlElement m = null; foreach (System.Xml.XmlNode n in app.ChildNodes) { var e = n as System.Xml.XmlElement; if (e != null && e.GetAttribute("name", Ns) == key) m = e; }
             if (m == null) { m = x.CreateElement("meta-data"); m.SetAttribute("name", Ns, key); app.AppendChild(m); }
-            string id = System.Environment.GetEnvironmentVariable("ADMOB_ANDROID_APP_ID"); m.SetAttribute("value", Ns, string.IsNullOrEmpty(id) ? TestApp : id); x.Save(mf);
+            m.SetAttribute("value", Ns, value);
         }
     }
 
-    /// build.bat이 부른다: 시험용 APK를 만들고 결과를 Check/build.txt에 적는다
+    /// build.bat은 시험용 APK(Make), store.bat은 스토어용 AAB(Store)를 만들고 결과를 Check/build.txt에 적는다.
+    /// AAB는 여기서 서명하지 않는다. 업로드 키는 GitHub Secrets에만 있고, 비공개 server 저장소의 "스토어용 서명"이 서명한다
     public static class AndroidApk
     {
-        const string Apk = "Build/haedamho.apk";
-        public static void Make()
+        const string Version = "0.1.0"; static string Apk = "Build/haedamho.apk";
+        public static void Make() { Run(false); }
+        public static void Store() { Apk = "Build/haedamho.aab"; Run(true); }
+        static void Run(bool store)
         {
-            var say = new System.Text.StringBuilder(); bool ok = false; Directory.CreateDirectory("Check"); Directory.CreateDirectory("Build"); if (File.Exists("Check/sha1.txt")) File.Delete("Check/sha1.txt"); if (File.Exists(Apk)) File.Delete(Apk);
+            var say = new System.Text.StringBuilder(); bool ok = false; Directory.CreateDirectory("Check"); Directory.CreateDirectory("Build"); foreach (var f in new[] { "Check/sha1.txt", "Check/store.txt" }) if (File.Exists(f)) File.Delete(f); if (File.Exists(Apk)) File.Delete(Apk);
             try
             {
                 if (!HaedamSetup.Ready()) throw new System.Exception("처음 설정을 다시 해야 해요. check.bat을 한 번 실행한 다음 다시 해 주세요.");
-                Settings(say); var o = new BuildPlayerOptions { scenes = new[] { HaedamSetup.Scene }, locationPathName = Apk, target = BuildTarget.Android, options = BuildOptions.CompressWithLz4 };
+                Settings(say, store); var o = new BuildPlayerOptions { scenes = new[] { HaedamSetup.Scene }, locationPathName = Apk, target = BuildTarget.Android, options = BuildOptions.CompressWithLz4 };
                 var r = BuildPipeline.BuildPlayer(o); ok = r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded;
                 say.AppendLine("결과 " + r.summary.result + ", 걸린 시간 " + r.summary.totalTime + ", 오류 " + r.summary.totalErrors + ", 경고 " + r.summary.totalWarnings);
                 foreach (var s in r.steps) foreach (var m in s.messages) if (m.type == LogType.Error || m.type == LogType.Exception) say.AppendLine("[" + s.name + "] " + m.content);
-                if (ok) { say.AppendLine("크기 " + new FileInfo(Apk).Length / 1048576 + "MB"); string sha = Sha1(); say.AppendLine("서명 SHA-1 " + sha); File.WriteAllText("Check/sha1.txt", "SHA-1  " + sha + "\r\n"); }
+                if (ok) say.AppendLine("크기 " + new FileInfo(Apk).Length / 1048576 + "MB");
+                if (ok && store) { string v = Version + " (" + PlayerSettings.Android.bundleVersionCode + ")"; say.AppendLine("버전 " + v); File.WriteAllText("Check/store.txt", v + "\r\n"); }
+                else if (ok) { string sha = Sha1(); say.AppendLine("서명 SHA-1 " + sha); File.WriteAllText("Check/sha1.txt", "SHA-1  " + sha + "\r\n"); }
             }
             catch (System.Exception e) { say.AppendLine("오류 " + e); }
             File.WriteAllText("Check/build.txt", say.ToString()); if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
 
-        static void Settings(System.Text.StringBuilder say)
+        static void Settings(System.Text.StringBuilder say, bool store)
         {
-            PlayerSettings.companyName = "오상플레이"; PlayerSettings.productName = "해담호"; PlayerSettings.bundleVersion = "0.1.0"; PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.companyName = "오상플레이"; PlayerSettings.productName = "해담호"; PlayerSettings.bundleVersion = Version;
+            // 스토어는 같은 번호를 두 번 받지 않는다. 만든 날짜와 시각(연월일시)으로 늘 커지게 한다
+            PlayerSettings.Android.bundleVersionCode = store ? int.Parse(System.DateTime.UtcNow.AddHours(9).ToString("yyMMddHH")) : 1;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.ohsang.play.haedamho"); PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)26; PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.Android.forceInternetPermission = true; PlayerSettings.Android.useCustomKeystore = false; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            EditorUserBuildSettings.buildAppBundle = false; PlayerSettings.SplashScreen.show = false;
+            EditorUserBuildSettings.buildAppBundle = store; PlayerSettings.SplashScreen.show = false;
             try
             {
                 var icon = Pic("icon"); PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);

@@ -1,6 +1,7 @@
 package com.ohsang.play.haedamho;
 
 import android.app.Activity;
+import android.content.pm.PackageManager;
 import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdRequest;
 import com.google.android.gms.ads.FullScreenContentCallback;
@@ -20,8 +21,17 @@ public final class RewardAd {
     private RewardAd() {}
 
     public static void init(final Activity a, final String unitId, final String to) {
-        activity = a; unit = unitId; target = to;
+        activity = a; unit = unitId.isEmpty() ? fromManifest(a) : unitId; target = to;
         new Thread(() -> MobileAds.initialize(a, status -> a.runOnUiThread(RewardAd::load))).start();
+    }
+
+    /** 빌드할 때 적어 둔 광고 ID. 못 읽으면 구글 시험용 */
+    private static String fromManifest(Activity a) {
+        try {
+            String v = a.getPackageManager().getApplicationInfo(a.getPackageName(), PackageManager.GET_META_DATA).metaData.getString("com.ohsang.play.haedamho.REWARD_AD");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { /* 아래 시험용으로 */ }
+        return "ca-app-pub-3940256099942544/5224354917";
     }
 
     public static void show() { activity.runOnUiThread(() -> { want = true; if (ad != null) open(); else load(); }); }

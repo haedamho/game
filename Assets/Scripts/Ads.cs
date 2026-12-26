@@ -34,12 +34,12 @@ namespace Haedamho
     /// 휴대폰의 진짜 광고. 광고 ID가 안 들어간 빌드는 구글이 정해 둔 시험용 광고만 나온다(돈이 오가지 않는다)
     public class PhoneAds : MonoBehaviour
     {
-        const string Name = "HaedamAds", Test = "ca-app-pub-3940256099942544/5224354917"; Action<bool?> done; bool loaded, shown; float wait;
+        const string Name = "HaedamAds"; Action<bool?> done; bool loaded, shown; float wait;
 
         public static void Use(Transform parent)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            var a = new GameObject(Name).AddComponent<PhoneAds>(); a.transform.SetParent(parent, false); string unit = AppIds.Me.admobReward; if (unit == "") unit = Test;
+            var a = new GameObject(Name).AddComponent<PhoneAds>(); a.transform.SetParent(parent, false); string unit = AppIds.Me.admobReward; // 비어 있으면 앱 설정(매니페스트)에 적힌 ID를 쓴다
             try { using (var p = new AndroidJavaClass("com.unity3d.player.UnityPlayer")) using (var act = p.GetStatic<AndroidJavaObject>("currentActivity")) using (var c = new AndroidJavaClass("com.ohsang.play.haedamho.RewardAd")) c.CallStatic("init", act, unit, Name); Ads.player = a.Open; Ads.ready = delegate { return a.loaded; }; }
             catch (Exception e) { Debug.LogWarning("해담호: 광고를 준비하지 못했어요. " + e.Message); }
 #endif
