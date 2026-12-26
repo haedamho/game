@@ -27,13 +27,16 @@ namespace Haedamho.Sim
         public static readonly int[] BaitPrice = { 0, 3, 15, 60 };
         public const int GoldBaitLevel = 15;
 
-        public readonly SaveData s;
+        public SaveData s { get; private set; }
         readonly Random rng;
         readonly Func<DateTime> now;
         public readonly List<Fish> tripList = new List<Fish>();
         int usedBait;
 
         public GameRules(SaveData save, Random r, Func<DateTime> clock) { s = save; rng = r; now = clock; if (s.last == 0) s.last = Ms(); Fix(); }
+
+        /// 서버에 보관한 기록으로 통째로 바꾼다. 마을에 있을 때만 부른다
+        public void Load(SaveData save) { s = save; if (s.last == 0) s.last = Ms(); tripList.Clear(); lostFish.Clear(); announce = 0; questsOpened = false; notice = ""; Fix(); Resume(); TownTick(); }
 
         long Ms() { return (long)(now().ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds; }
 

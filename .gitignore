@@ -23,3 +23,6 @@
 # PC에서 내려받는 파일
 /update.bat
 /check.bat
+# 빌드할 때 Secrets로 만드는 파일
+/Assets/Resources/ids.json
+/Assets/Resources/ids.json.meta

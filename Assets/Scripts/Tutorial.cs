@@ -18,7 +18,7 @@ namespace Haedamho
         public int Step { get { return step; } }
         public bool On { get { return step != Done; } }
         public int Caught;                                // 이번 출항에서 잡은 수
-        public Action save, leaveSea;                      // leaveSea: 바다에서 건너뛰면 마을로
+        public Action save, leaveSea, load; public Func<bool> canLoad; GameObject loadB;                      // leaveSea: 바다에서 건너뛰면 마을로
         public Func<bool> inTown, busy;
 
         GameRules g; SeaSim sim; TownUi ui;
@@ -35,7 +35,7 @@ namespace Haedamho
             var x = Panel("경험치 안내", root, new Vector2(.5f, 1), 0, -8, 358, 92, Ink, 16); xpG = x.gameObject; xpT = Label(x, "", 15, Color.white, TextAnchor.MiddleLeft, 16, 58, 326, 24); var xb = Panel("막대", x, Vector2.zero, 16, 42, 326, 12, new Color(1, 1, 1, .25f), 6); xpBar = Panel("찬 만큼", xb, Vector2.zero, 0, 0, 12, 12, Sky, 6); xpL = Label(x, "", 14, Color.white, TextAnchor.MiddleLeft, 16, 12, 326, 22);
             card = Panel("안내 글", root, new Vector2(.5f, 1), 0, -300, 350, 120, Ink, 18); var inn = Panel("바탕", card, Vector2.zero, 0, 0, 10, 10, Cream, 16); Fill(inn); inn.offsetMin = new Vector2(2, 2); inn.offsetMax = new Vector2(-2, -2);
             hT = Label(card, "", 20, Ink, TextAnchor.MiddleLeft, 0, 0, 318, 30); tT = Label(card, "", 16, Ink, TextAnchor.UpperLeft, 0, 0, 318, 60); tT.horizontalOverflow = HorizontalWrapMode.Wrap; tT.lineSpacing = 1.18f;
-            bT = Button("다음", card, new Vector2(.5f, 0), 0, 46, 318, 50, Gold, OnGold, 16, Press); btn = bT.transform.parent.gameObject; skT = Button("튜토리얼 건너뛰기", card, new Vector2(1, 0), -6, 2, 140, 42, Cream, Sub, 13, Skip); skip = skT.transform.parent.gameObject;
+            bT = Button("다음", card, new Vector2(.5f, 0), 0, 46, 318, 50, Gold, OnGold, 16, Press); btn = bT.transform.parent.gameObject; skT = Button("튜토리얼 건너뛰기", card, new Vector2(1, 0), -6, 2, 140, 42, Cream, Sub, 13, Skip); skip = skT.transform.parent.gameObject; loadB = Button("하던 기록 불러오기", card, new Vector2(0, 0), 6, 2, 146, 42, Cream, Ink, 13, delegate { if (load != null) load(); }).transform.parent.gameObject;
             step = g.s.tut; Hide();
         }
 
@@ -129,7 +129,7 @@ namespace Haedamho
             now = step == Pause ? null : Make(); var all = ((RectTransform)root.parent).rect; Rect h = default(Rect); bool hole = now != null && now.q != null && Find(now.q, out h);
             if (now == null || now.q != null && !hole)
             {
-                Hide(); shown = ""; if ((inTown() || sim.mode == Mode.Caught) && step != Sail && step != Smith && !ui.Busy) Wall(0, 0, 0, all.width, all.height); // 다음 안내가 뜰 때까지 다른 곳을 누르지 않게
+                Hide(); shown = ""; if ((inTown() || sim.mode == Mode.Caught) && step != Sail && step != Smith && !ui.Busy && !ui.Covered) Wall(0, 0, 0, all.width, all.height); // 다음 안내가 뜰 때까지 다른 곳을 누르지 않게
                 return;
             }
             var c = now; Show(dim.gameObject, !c.sea && !hole); Show(edge.gameObject, hole); Show(glow.gameObject, hole);
@@ -142,7 +142,7 @@ namespace Haedamho
 
             // 글 칸
             Show(card.gameObject, true); bool hd = c.h != "", bt = c.b != "", sk = !c.end; if (shown != c.h + c.t) { shown = c.h + c.t; if (!c.sea) Sfx.Play("pop", .6f); }
-            Set(hT, c.h); Set(tT, c.t); Set(bT, c.b); Show(hT.gameObject, hd); Show(btn, bt); Show(skip, sk); float th = Mathf.Ceil(tT.preferredHeight) + 2, H = 14 + (hd ? 34 : 0) + th + (bt ? 62 : 0) + (sk ? 42 : 14); card.sizeDelta = new Vector2(350, H);
+            Set(hT, c.h); Set(tT, c.t); Set(bT, c.b); Show(hT.gameObject, hd); Show(btn, bt); Show(skip, sk); Show(loadB, step == Hello && canLoad != null && canLoad()); float th = Mathf.Ceil(tT.preferredHeight) + 2, H = 14 + (hd ? 34 : 0) + th + (bt ? 62 : 0) + (sk ? 42 : 14); card.sizeDelta = new Vector2(350, H);
             Place(hT.rectTransform, new Vector2(0, 1), 16, -12, 318, 30); Place(tT.rectTransform, new Vector2(0, 1), 16, -(14 + (hd ? 34 : 0)), 318, th); ((RectTransform)btn.transform).anchoredPosition = new Vector2(0, sk ? 44 : 14); card.GetComponent<Image>().raycastTarget = !c.sea;
             float safeLo = root.anchorMin.y * all.height, rh = root.rect.height;
             if (c.sea) Put0(1, sim.mode == Mode.Bite ? -290 : -190); else if (c.up) Put0(0, 384); else if (hole) { if (h.center.y < all.height * .45f) Put0(0, Mathf.Min(h.yMax + 14 - safeLo, rh - H - (c.xp ? 104 : 4))); else Put0(1, Mathf.Max(-(rh + safeLo - h.yMin + 14), -(rh - H - 4))); } else if (c.low) Put0(0, 40); else Put0(1, -Mathf.Max(60, rh * .36f - 40));

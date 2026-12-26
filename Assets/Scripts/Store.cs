@@ -24,6 +24,14 @@ namespace Haedamho
             return new SaveData();
         }
 
+        /// 서버에서 받은 글을 저장으로. 읽을 수 없으면 null
+        public static SaveData Parse(string json)
+        {
+            try { var d = string.IsNullOrEmpty(json) ? null : JsonUtility.FromJson<SaveData>(json); if (d == null || d.version <= 0) return null; Clean(d); return d; } catch (Exception) { return null; }
+        }
+        /// 서버 기록으로 바꾸기 전에 이 휴대폰의 기록을 따로 남긴다
+        public static void KeepOld(SaveData d) { if (Off) return; try { File.WriteAllText(Path0 + ".before", JsonUtility.ToJson(d), Encoding.UTF8); } catch (Exception e) { Debug.LogWarning("해담호: 예전 기록을 남기지 못했어요. " + e.Message); } }
+
         // 없는 어종 번호 때문에 멈추지 않게
         static void Clean(SaveData d)
         {
