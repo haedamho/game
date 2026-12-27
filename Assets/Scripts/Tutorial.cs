@@ -85,8 +85,9 @@ namespace Haedamho
         {
             switch (sim.mode)
             {
-                case Mode.Caught: return caughtT < 1.2f ? null : Caught < 2 ? new Tip { up = true, q = "next", t = "첫 물고기예요! 계속 낚시를 눌러 한 마리 더 잡아 봐요." } : new Tip { up = true, q = "home", t = "두 마리면 충분해요. 이제 귀환하기를 눌러 마을로 돌아가요." };
+                case Mode.Caught: return caughtT < 1.2f ? null : new Tip { up = true, q = "next", t = Caught < 2 ? "첫 물고기예요! 보관하기를 누르고 한 마리 더 잡아 봐요." : "두 마리째예요! 보관하기를 눌러 주세요." };
                 case Mode.Sail:
+                    if (Caught >= 2 && !sim.returning) return new Tip { q = "guide", t = "두 마리면 충분해요. 이 칸을 누르면 안내가 마을 워프로 바뀌어요." };
                     if (hidden.Contains(Key())) return null;
                     return new Tip { sea = true, t = sim.returning ? (sim.GateDistance <= 10.5f ? "도착했어요! 마을로 들어가기를 눌러 주세요." : "파란 화살표가 마을 워프예요. 배를 돌려 워프까지 가요.") : sim.near ? "낚시 포인트예요! 찌 던지기를 누르고 있다가 손을 떼면 찌가 날아가요." : Caught > 0 ? "다음 포인트도 노란 화살표를 따라가요." : "노란 화살표가 낚시 포인트예요. 앞으로 가기를 누르고 있으면 나아가고, 왼쪽 동그라미로 방향을 바꿔요." };
                 case Mode.Aim: return new Tip { sea = true, t = "손을 떼면 찌가 날아가요. 오래 누를수록 멀리 가요." };

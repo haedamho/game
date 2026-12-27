@@ -69,7 +69,7 @@ namespace Haedamho
             hud = new GameObject("바다 글자").AddComponent<Hud>(); hud.transform.SetParent(transform, false); hud.Build(sim, rules);
             hud.press = delegate { sim.Press(); }; hud.release = delegate { sim.Release(); }; hud.home = delegate { sim.ToggleReturn(); }; hud.enter = delegate { sim.Enter(); };
             hud.next = delegate { sim.Next(); }; hud.auto = delegate { auto = !auto; }; hud.menu = delegate { sim.Release(); ui.OpenMenu(); };
-            hud.homeAfter = delegate { sim.Next(); if (!sim.returning) sim.ToggleReturn(); };
+            hud.free = delegate { var f = sim.current; if (f == null || !rules.Free(f)) return; bool junk = f.S.IsTrash; sim.Next(); Sfx.Play("plop", .8f); hud.flash = junk ? "버렸어요" : GameRules.Josa(f.S.name, "을", "를") + " 놓아줬어요"; hud.flashT = 1.8f; Save(); };
             hud.register = delegate { if (sim.current != null && rules.Register(sim.current.n, sim.current) == 0) { hud.registered = true; Sfx.Play("stamp", .8f); Save(); } };
             hud.keep = delegate { Ads.Show("keep", delegate(bool ok) { if (!ok || rules.AdKeep() == 0) return; hud.sunkKept = true; Sfx.Play("good", .7f); Store.Save(rules.s); }, delegate(string t) { ui.Toast(t, 2.8f); }); };
             hud.sunkOk = delegate { if (Ads.Busy) return; rules.LeaveSunk(); ui.Fade(delegate { ToTown(""); }); };
@@ -121,7 +121,7 @@ namespace Haedamho
             if (Input.GetKeyDown(KeyCode.Escape) && !Ads.Busy) ui.Back();
 #endif
             if (inTown) TownStep(dt); else SeaStep(dt);
-            ui.tut = hud.tut = tutor.On && tutor.Step < 9; hud.tut &= sim.tut; tutor.Tick(dt); ui.Always(dt);
+            ui.tut = hud.tut = tutor.On && tutor.Step < 9; hud.tut &= sim.tut; hud.tutHome = tutor.Caught >= 2; tutor.Tick(dt); ui.Always(dt);
 
             if (raw > 0) fps += (1 / raw - fps) * .05f;
             // 화질을 직접 고르지 않았고 오래 느리면 가벼운 화질로 바꾼다

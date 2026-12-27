@@ -103,6 +103,9 @@ namespace Haedamho.Sim
             for (int l = l0 + 1; l <= s.lv; l++) Track.E("level", l.ToString());
             Track.E("catch", "g" + (f.S.IsTrash ? 0 : f.S.grade), "b" + usedBait, s.spot); return s.lv - l0;
         }
+        /// 놓아주기: 소지품에서만 뺀다. 경험치와 의뢰에는 잡은 것으로 남는다
+        public bool Free(Fish f) { return s.bag.Remove(f); }
+
         /// 마을에서 알려 줄 새 낚시터(0이면 없음)
         public int announce; public bool questsOpened;
 

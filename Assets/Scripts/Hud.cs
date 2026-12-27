@@ -10,17 +10,18 @@ namespace Haedamho
     public class Hud : UiBase
     {
         public Stick stick;
-        public Action press, release, home, enter, next, homeAfter, sunkOk, keep, auto, menu, register;
+        public Action press, release, home, enter, next, free, sunkOk, keep, auto, menu, register;
         public string flash = ""; public float flashT;      // 잠깐 뜨는 글
         public float levelT;                                 // 레벨업 표시가 남은 시간
         public bool tut;                                     // 튜토리얼 중에는 단추를 줄인다
+        public bool tutHome;                                 // 튜토리얼에서 마을로 안내를 바꿀 차례
         public bool registered;                              // 방금 도감에 등록했는지
         public int sunkFish, sunkXp; public bool sunkSafe, sunkKept; GameObject keepB; Text keepT;
 
         SeaSim s; GameRules g;
         Text placeT, baitT, lvlT, cGrade, cLen, cXp, cLv, cPay, cDex, cQuest; RectTransform cBar; GameObject baitB, menuB, regB, lvl; RawImage baitP; int baitShown = -1;
         RectTransform durFill, tenBand, tenMark, powFill, arrow;
-        GameObject big; RectTransform bigR; Text bigT;
+        GameObject big, freeB; RectTransform bigR, nextR; Text bigT, nextT, freeT; Fish asked;   // asked: 놓아줄지 한 번 더 물은 대어
         GameObject bagG, distG, top, guide, tension, bite, warn, msg, tip, auton, act, gauge, card, end, enterB, hereB, swapG;
         Text durT, bagT, guideT, tenT, distT, warnT, msgT, tipT, autoT, actT, cardT, endT, endS;
         Image durI, actI, actE, autoI, arrowI, riskI;
@@ -42,7 +43,7 @@ namespace Haedamho
             menuB = MenuButton(root, new Vector2(1, 1), -16, -74, 52, 44, Dark, Color.white, delegate { if (menu != null) menu(); });
 
             // 찌처럼 누를 때마다 낚시 포인트와 마을 워프가 번갈아 바뀐다
-            guideT = Button("안내", root, new Vector2(0, 1), 16, -126, 250, 44, Dark, Color.white, 14, delegate { if (tut || home == null) return; home(); flash = s.returning ? "마을 워프로 안내할게요" : s.school != null ? "물고기 떼로 안내할게요" : "낚시 포인트로 안내할게요"; flashT = 1.6f; }); guide = guideT.transform.parent.gameObject; guideT.alignment = TextAnchor.MiddleLeft; guideT.rectTransform.anchoredPosition = new Vector2(42, 0); guideT.rectTransform.sizeDelta = new Vector2(150, 44);
+            guideT = Button("안내", root, new Vector2(0, 1), 16, -126, 250, 44, Dark, Color.white, 14, delegate { if (home == null || tut && (!tutHome || s.returning)) return; home(); if (tut) return; flash = s.returning ? "마을 워프로 안내할게요" : s.school != null ? "물고기 떼로 안내할게요" : "낚시 포인트로 안내할게요"; flashT = 1.6f; }); guide = guideT.transform.parent.gameObject; Mark("guide", guideT); guideT.alignment = TextAnchor.MiddleLeft; guideT.rectTransform.anchoredPosition = new Vector2(42, 0); guideT.rectTransform.sizeDelta = new Vector2(150, 44);
             swapG = Panel("바꾸기", guide.transform, new Vector2(1, .5f), -8, 0, 52, 28, new Color(1, 1, 1, .16f), 9).gameObject; Label(swapG.transform, "바꾸기", 12, Color.white, TextAnchor.MiddleCenter, 0, 0, 52, 28);
             var ar = new GameObject("화살표", typeof(RectTransform), typeof(Image)); ar.transform.SetParent(guide.transform, false); arrow = (RectTransform)ar.transform; arrowI = ar.GetComponent<Image>(); arrowI.sprite = arrowSprite; arrowI.raycastTarget = false;
             arrow.anchorMin = arrow.anchorMax = new Vector2(0, .5f); arrow.anchoredPosition = new Vector2(22, 0); arrow.sizeDelta = new Vector2(22, 22);
@@ -85,7 +86,8 @@ namespace Haedamho
             Label(c, "팔면 받는 골드", 14, Sub, TextAnchor.MiddleLeft, 20, 138, 140, 22); cPay = Label(c, "", 14, Ink, TextAnchor.MiddleRight, 138, 138, 200, 22);
             Label(c, "도감", 14, Sub, TextAnchor.MiddleLeft, 20, 112, 120, 22); cDex = Label(c, "", 14, Ink, TextAnchor.MiddleRight, 138, 112, 200, 22);
             cQuest = Label(c, "", 12, new Color32(138, 92, 0, 255), TextAnchor.MiddleLeft, 20, 86, 318, 20);
-            Mark("next", Button("계속 낚시", c, Vector2.zero, 20, 20, 200, 52, Gold, OnGold, 16, delegate { if (next != null) next(); })); Mark("home", Button("귀환하기", c, Vector2.zero, 230, 20, 108, 52, Soft, Ink, 15, delegate { if (homeAfter != null) homeAfter(); }));
+            nextT = Mark("next", Button("보관하기", c, Vector2.zero, 20, 20, 200, 52, Gold, OnGold, 16, delegate { asked = null; if (next != null) next(); })); nextR = (RectTransform)nextT.transform.parent;
+            freeT = Button("놓아주기", c, Vector2.zero, 230, 20, 108, 52, Soft, Ink, 15, delegate { if (s.current == null) return; if (s.big && asked != s.current) { asked = s.current; return; } asked = null; if (free != null) free(); }); freeB = freeT.transform.parent.gameObject;
             var ed = Panel("끝", root, new Vector2(.5f, .5f), 0, 0, 330, 236, Cream, 22); end = ed.gameObject; endT = Label(ed, "배가 가라앉았어요", 23, Ink, TextAnchor.MiddleCenter, 0, 178, 330, 40); endS = Label(ed, "", 15, Ink, TextAnchor.UpperCenter, 20, 84, 290, 88); endS.horizontalOverflow = HorizontalWrapMode.Wrap;
             Button("마을로 돌아가기", ed, new Vector2(.5f, 0), 0, 20, 290, 50, Ink, Color.white, 16, delegate { if (sunkOk != null) sunkOk(); });
             keepT = Button("광고 보고 물고기 지키기", ed, new Vector2(.5f, 0), 0, 80, 290, 50, Gold, OnGold, 16, delegate { if (keep != null) keep(); }); keepB = keepT.transform.parent.gameObject;
@@ -103,7 +105,7 @@ namespace Haedamho
             Set(durT, Mathf.CeilToInt(s.dur) + " / " + Mathf.RoundToInt(s.opt.maxDur)); durFill.sizeDelta = new Vector2(330 * q, 9); durI.color = q < .25f ? Red : q < .5f ? Gold : Green;
             Set(placeT, s.opt.spot + ". " + GameRules.SpotName[s.opt.spot] + " · 배 내구도"); Set(bagT, Trip + "마리");
             int bk = g.s.bait; Set(baitT, GameRules.BaitName[bk] + (bk > 0 ? " " + g.s.baits[bk] : "")); if (bk != baitShown) { baitShown = bk; baitP.uvRect = new Rect(bk * .25f, 0, .25f, 1); }
-            bool gd = sail && !w && !(tut && s.near); Show(guide, gd); Show(swapG, !tut);
+            bool gd = sail && !w && !(tut && s.near && !tutHome); Show(guide, gd); Show(swapG, !tut || tutHome && !s.returning);
             if (gd)
             {
                 arrow.localRotation = Quaternion.Euler(0, 0, s.GoalAngle * Mathf.Rad2Deg); arrowI.color = s.returning ? Sky : s.school != null ? new Color32(255, 157, 77, 255) : (Color)Gold;
@@ -122,7 +124,7 @@ namespace Haedamho
              Show(warn, w); if (w) Set(warnT, "돌풍 " + Mathf.Max(1, Mathf.CeilToInt(3 - s.gustClock)) + "초 전");
             string ms = s.msg != "" ? s.msg : flashT > 0 ? flash : ""; Show(msg, play && !w && ms != "" && levelT <= 0); if (ms != "") Set(msgT, ms);
             Show(lvl, caught && levelT > 0); if (levelT > 0) Set(lvlT, g.s.lv + "레벨이 됐어요!");
-            string t = !play || w ? "" : sail ? (s.near ? (s.school != null ? "물고기 떼예요! " + s.school.n + "마리까지 금방 물어요" : "물고기가 보여요") : s.returning ? "워프 10m 안에서 마을로 들어갈 수 있어요" : autoOn ? "방향만 조종하세요" : "누르고 있으면 점점 빨라져요")
+            string t = !play || w ? "" : sail ? (s.near && s.school != null ? "물고기 떼예요! " + s.school.n + "마리까지 금방 물어요" : "")
                 : s.mode == Mode.Aim ? "손을 떼면 날아가요" : s.mode == Mode.Wait ? "찌가 가라앉을 때까지 기다리세요" : s.mode == Mode.Pull ? "누르면 오른쪽, 떼면 왼쪽 · 초록 칸을 따라가세요" : "";
             bool aim = s.mode == Mode.Aim; bool tp = !tut && t != "" && !(s.CanEnter && !s.near) && !s.AtPoint; Show(tip, tp); Set(tipT, t); if (tp) { var tr = (RectTransform)tip.transform; tr.sizeDelta = new Vector2(tipT.preferredWidth + 30, 34); tipT.rectTransform.sizeDelta = tr.sizeDelta; } Show(gauge, aim); if (aim) powFill.sizeDelta = new Vector2(10, 102 * s.power);
             Show(stick.gameObject, sail || aim); Show(auton, sail && !w); Set(autoT, autoOn ? "자동 전진\n켜짐" : "자동 전진\n꺼짐"); autoI.color = autoOn ? Gold : Dark; autoT.color = autoOn ? new Color32(43, 32, 0, 255) : (Color32)Color.white;
@@ -135,6 +137,8 @@ namespace Haedamho
                 var f = s.current; var b = f.S; Set(cGrade, b.IsTrash ? "쓰레기" : b.grade + "등급 " + GameRules.GradeName[b.grade]); Set(cardT, b.name); Set(cLen, b.IsTrash ? "" : f.l.ToString("0.0") + "cm");
                 bool has = g.s.dex[f.n] > 0; Show(regB, !has && !registered); Set(cXp, "+" + ((int)g.XpOf(f)).ToString("#,0")); double nd = GameRules.Need(g.s.lv); Set(cLv, "Lv." + g.s.lv); cBar.sizeDelta = new Vector2(Mathf.Max(8, 264 * Mathf.Clamp01((float)(g.s.xp / nd))), 8);
                 int us; double p = g.SellSum(new[] { f }, out us); Set(cPay, registered ? "도감에 넣었어요" : p.ToString("#,0") + (us > 0 ? " (이벤트 2배)" : "")); Set(cDex, registered ? "방금 등록했어요" : has ? "등록했어요" : "아직 없어요"); Set(cQuest, g.QuestLine(f));
+                // 보관하기가 기본. 튜토리얼이거나 도감에 넣어서 남은 물고기가 없으면 큰 단추 하나만 둔다
+                bool fr = !tut && !registered; Show(freeB, fr); float nw = fr ? 200 : 318; nextR.sizeDelta = new Vector2(nw, 52); nextT.rectTransform.sizeDelta = new Vector2(nw, 52); Set(nextT, registered ? "계속 낚시" : "보관하기"); Set(freeT, asked == f ? "정말요?" : b.IsTrash ? "버리기" : "놓아주기");
             }
             Show(end, over && s.tm > .8f);
             // 광고로 물고기를 지킬 수 있으면 창을 키워 단추 자리를 만든다

@@ -137,7 +137,7 @@ namespace Haedamho
                 if (!g.InTown)
                 {
                     float a = s.GoalAngle; g.botX = n == null || s.returning ? (a > .05f ? -1 : a < -.05f ? 1 : 0) : 0;
-                    if (s.mode == Mode.Sail) { if (s.CanEnter && s.returning) { if (same > 1) s.Enter(); } else if (s.near ? same > 1.2f : !s.inForward && same > 1) s.Press(); }
+                    if (s.mode == Mode.Sail && n != null && n.q != null) { s.Release(); } else if (s.mode == Mode.Sail) { if (s.CanEnter && s.returning) { if (same > 1) s.Enter(); } else if (s.near ? same > 1.2f : !s.inForward && same > 1) s.Press(); }
                     else if (s.mode == Mode.Aim) { if (s.power > .5f) s.Release(); } else if (s.mode == Mode.Bite) { if (s.tm > 1) s.Press(); }
                     else if (s.mode == Mode.Pull) { bool want = s.ten < (s.lo + s.hi) / 2; if (want != s.held) { if (want) s.Press(); else s.Release(); } }
                 }
