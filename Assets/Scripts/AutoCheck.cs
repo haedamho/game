@@ -169,7 +169,10 @@ namespace Haedamho
         // 광고 단추를 누르고 시험 광고를 끝까지 본다
         IEnumerator Watch(string button, string snap)
         {
-            TestAd.Seconds = .5f; Press(button); yield return Wait(.2f); if (!Ads.Busy) { Line("!! 광고가 안 열림: " + button); yield break; }
+            TestAd.Seconds = .5f; Press(button); yield return Wait(.2f);
+            // 하던 의뢰는 "정말 바꾸기"로 한 번 더 묻는다
+            if (!Ads.Busy && button == "광고 보고") { Press("정말 바꾸기"); yield return Wait(.2f); }
+            if (!Ads.Busy) { Line("!! 광고가 안 열림: " + button); yield break; }
             if (snap != "") yield return Snap(snap); yield return Wait(.8f); Press("보상 받기"); yield return Wait(.6f); if (Ads.Busy) Line("!! 광고가 안 닫힘: " + button);
         }
         void Press(string has) { foreach (var b in Object.FindObjectsByType<Button>()) { var t = b.GetComponentInChildren<Text>(); if (t != null && t.text.Contains(has)) { b.onClick.Invoke(); return; } } Line("!! 버튼을 못 찾음: " + has); }
