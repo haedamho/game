@@ -14,13 +14,20 @@ namespace Haedamho
         /// 광고를 미리 받아 두었는지. 아니면 잠깐 기다려야 한다고 알려 준다
         public static Func<bool> ready;
         /// 지금 광고 단추를 보여도 되는지
-        public static bool On { get { return player != null; } }
+        public static bool On { get { return Web.On ? Web.Owned || Web.Sale : player != null; } }
         /// 광고가 떠 있는 동안 다른 단추를 막는다
         public static bool Busy { get; private set; }
+
+        /// 포글에서는 광고 대신 선장 패스로 같은 도움을 받는다
+        public static string By { get { return Web.On ? "패스로" : "광고 보고"; } }
+        public static string Word { get { return Web.On ? "패스" : "광고"; } }
+        /// 패스가 있으면 바로, 없으면 안내 창을 열고 사면 이어서 준다
+        public static void Pass(string place, Action<bool> done) { if (Busy) return; if (Web.Owned && place != "menu") { done(true); return; } Busy = true; Web.Offer(place, delegate(bool ok) { Busy = false; done(ok); }); }
 
         /// place: repair 배 수리, quest 의뢰 바꾸기, keep 물고기 지키기, bait 무료 찌
         public static void Show(string place, Action<bool> done, Action<string> say)
         {
+            if (Web.On) { Pass(place, done); return; }
             if (Busy || player == null) return; if (ready != null && !ready() && say != null) say("광고를 불러오고 있어요"); Busy = true; AudioListener.pause = true; bool ended = false;
             player(delegate(bool? seen)
             {

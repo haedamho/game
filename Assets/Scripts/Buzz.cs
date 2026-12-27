@@ -12,13 +12,13 @@ namespace Haedamho
 
     public static class Buzz
     {
-        public static bool On { get { return PlayerPrefs.GetInt("vib", 1) > 0; } set { PlayerPrefs.SetInt("vib", value ? 1 : 0); PlayerPrefs.Save(); } }
+        public static bool On { get { return Prefs.Get("vib", 1) > 0; } set { Prefs.Set("vib", value ? 1 : 0); Prefs.Save(); } }
         /// 자동 점검에서 어떤 진동이 났는지 센다. PC에서는 세기만 한다
         public static readonly Dictionary<Feel, int> Played = new Dictionary<Feel, int>();
 
         public static void Play(Feel f)
         {
-            if (!On) return; int k; Played.TryGetValue(f, out k); Played[f] = k + 1;
+            if (!On) return; int k; Played.TryGetValue(f, out k); Played[f] = k + 1; if (Web.On) { Web.Feel((int)f); return; }
 #if UNITY_IOS && !UNITY_EDITOR
             HaedamBuzz((int)f);
 #elif UNITY_ANDROID && !UNITY_EDITOR

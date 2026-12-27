@@ -6,7 +6,7 @@ namespace Haedamho
 {
     public class Sfx : MonoBehaviour
     {
-        class Loop { public AudioSource a; public float want, pitch = 1; public bool music; }
+        class Loop { public AudioSource a; public float want, pitch = 1, v, sent = -1, sentP; public bool music; }
         static Sfx me;
         static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         static readonly Dictionary<string, float> last = new Dictionary<string, float>();
@@ -14,14 +14,14 @@ namespace Haedamho
         readonly AudioSource[] pool = new AudioSource[10]; int next;
 
         // 켜고 끄기와 크기(1 작게 ~ 3 크게)를 따로 적어 둬서, 껐다 켜도 고른 크기가 그대로다
-        public static bool EffectOn { get { return PlayerPrefs.GetInt("snd", 2) > 0; } set { Put("snd", value ? EffectLevel : 0); } }
-        public static bool MusicOn { get { return PlayerPrefs.GetInt("mus", 2) > 0; } set { Put("mus", value ? MusicLevel : 0); } }
+        public static bool EffectOn { get { return Prefs.Get("snd", 2) > 0; } set { Put("snd", value ? EffectLevel : 0); } }
+        public static bool MusicOn { get { return Prefs.Get("mus", 2) > 0; } set { Put("mus", value ? MusicLevel : 0); } }
         public static int EffectLevel { get { return Level("snd"); } set { Put("sndL", value); if (EffectOn) Put("snd", value); } }
         public static int MusicLevel { get { return Level("mus"); } set { Put("musL", value); if (MusicOn) Put("mus", value); } }
-        static int Effect { get { return PlayerPrefs.GetInt("snd", 2); } }
-        static int Music { get { return PlayerPrefs.GetInt("mus", 2); } }
-        static int Level(string k) { int now = PlayerPrefs.GetInt(k, 2); return Mathf.Clamp(PlayerPrefs.GetInt(k + "L", now > 0 ? now : 2), 1, 3); }
-        static void Put(string k, int v) { PlayerPrefs.SetInt(k, v); PlayerPrefs.Save(); }
+        static int Effect { get { return Prefs.Get("snd", 2); } }
+        static int Music { get { return Prefs.Get("mus", 2); } }
+        static int Level(string k) { int now = Prefs.Get(k, 2); return Mathf.Clamp(Prefs.Get(k + "L", now > 0 ? now : 2), 1, 3); }
+        static void Put(string k, int v) { Prefs.Set(k, v); Prefs.Save(); }
         static readonly float[] Vol = { 0, .3f, .65f, 1 };
         // 배경음악이 묻히지 않게 효과음 전체를 낮춘다. 파도와 엔진처럼 계속 나는 소리는 더 많이 낮춘다
         const float Once = .6f, Steady = .4f;
@@ -38,26 +38,33 @@ namespace Haedamho
         public static void Play(string n, float vol = 1, float pitch = 1)
         {
             if (me == null) return; float t = Time.unscaledTime, o; if (last.TryGetValue(n, out o) && t - o < .04f) return; last[n] = t;
-            int k; Played.TryGetValue(n, out k); Played[n] = k + 1; var c = Clip(n); float v = vol * Once * Vol[Mathf.Clamp(Effect, 0, 3)]; if (c == null || v <= 0) return;
+            int k; Played.TryGetValue(n, out k); Played[n] = k + 1; float v = vol * Once * Vol[Mathf.Clamp(Effect, 0, 3)]; if (Web.On) { if (v > 0) Web.Sound(n, v); return; } var c = Clip(n); if (c == null || v <= 0) return;
             var a = me.pool[me.next]; me.next = (me.next + 1) % me.pool.Length; a.Stop(); a.clip = c; a.volume = v; a.pitch = pitch; a.Play();
         }
 
         /// 계속 도는 소리의 크기를 정한다. 0이면 서서히 사라진다.
         public static void Hold(string n, float vol, float pitch = 1, bool music = false)
         {
-            if (me == null) return; Loop l; if (!me.loops.TryGetValue(n, out l)) { if (vol <= 0) return; l = new Loop { music = music, a = me.gameObject.AddComponent<AudioSource>() }; l.a.playOnAwake = false; l.a.loop = true; l.a.volume = 0; l.a.clip = Clip(n); me.loops[n] = l; }
+            if (me == null) return; Loop l; if (!me.loops.TryGetValue(n, out l)) { if (vol <= 0) return; l = new Loop { music = music }; me.loops[n] = l; if (Web.On) { l.want = vol; l.pitch = pitch; return; } l.a = me.gameObject.AddComponent<AudioSource>(); l.a.playOnAwake = false; l.a.loop = true; l.a.volume = 0; l.a.clip = Clip(n); }
             l.want = vol; l.pitch = pitch;
         }
 
         /// 자동 점검: 계속 도는 소리가 지금 실제로 나고 있는지
-        public static bool Sounding(string n) { Loop l; return me != null && me.loops.TryGetValue(n, out l) && l.a.isPlaying && l.a.volume > .001f; }
+        public static bool Sounding(string n) { Loop l; return me != null && me.loops.TryGetValue(n, out l) && l.a != null && l.a.isPlaying && l.a.volume > .001f; }
 
         void Update()
         {
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
             foreach (var p in loops)
             {
-                var l = p.Value; if (l.a.clip == null) continue; float v = l.want * (l.music ? 1 : Steady) * Vol[Mathf.Clamp(l.music ? Music : Effect, 0, 3)];
+                var l = p.Value; float v = l.want * (l.music ? 1 : Steady) * Vol[Mathf.Clamp(l.music ? Music : Effect, 0, 3)];
+                if (Web.On)
+                {
+                    // 소리는 포글이 낸다. 귀에 들릴 만큼 달라졌을 때만 알려 준다
+                    l.v = Mathf.MoveTowards(l.v, v, dt * (l.music ? .5f : p.Key == "reel" ? 6 : 1.4f)); if (Mathf.Abs(l.v - l.sent) > .012f || l.v != l.sent && (l.v == 0 || l.v == v) || l.v > 0 && Mathf.Abs(l.pitch - l.sentP) > .02f) { l.sent = l.v; l.sentP = l.pitch; Web.Loop(p.Key, l.v, l.pitch); }
+                    continue;
+                }
+                if (l.a.clip == null) continue;
                 l.a.volume = Mathf.MoveTowards(l.a.volume, v, dt * (l.music ? .5f : p.Key == "reel" ? 6 : 1.4f)); l.a.pitch = Mathf.Lerp(l.a.pitch, l.pitch, 1 - Mathf.Exp(-dt * 6));
                 if (l.a.volume > .001f) { if (!l.a.isPlaying) l.a.Play(); } else if (l.a.isPlaying) l.a.Pause();
             }

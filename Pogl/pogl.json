@@ -1,0 +1,9 @@
+{
+  "runtimeContractVersion": 1,
+  "title": "해담호",
+  "summary": "작은 배를 몰고 바다로 나가 물고기를 낚고, 팔고, 배와 낚싯대를 키우는 바다 낚시 게임",
+  "genre": "simulation",
+  "players": 1,
+  "minPlayers": 1,
+  "matchmaking": "backfill"
+}

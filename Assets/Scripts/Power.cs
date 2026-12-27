@@ -30,7 +30,7 @@ namespace Haedamho
         /// 바뀔 때만 적용한다
         public void Set(bool low, bool calm)
         {
-            int r = RateFor(low, calm); if (r != rate) { rate = r; Application.targetFrameRate = r; }
+            int r = RateFor(low, calm); if (r != rate) { rate = r; if (Web.On) { Application.targetFrameRate = -1; OnDemandRendering.renderFrameInterval = r < 60 ? 2 : 1; } else Application.targetFrameRate = r; } // 웹은 화면 주기에 맞추고, 30장일 때는 한 번씩 건너뛰어 그린다
             float k = ScaleFor(low, Screen.width, Screen.height); if (Mathf.Abs(k - scale) < .001f) return;
             scale = k; if (urp == null) urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; if (urp != null) urp.renderScale = k;
         }

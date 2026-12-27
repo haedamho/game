@@ -30,7 +30,7 @@ namespace Haedamho
 
         float by, rx, rz, close, camYaw, rodX = -.72f, gateK = .45f;
         Vector3 camPos, camLook;
-        int fishModel = -1; float fishUp;
+        int fishModel = -1; float fishUp; bool fishLate;
         bool low;
 
         static readonly int IdTime = Shader.PropertyToID("_HTime"), IdStorm = Shader.PropertyToID("_HStorm"), IdAmp = Shader.PropertyToID("_HAmp"),
@@ -288,10 +288,10 @@ namespace Haedamho
         void DrawFish()
         {
             bool on = s.mode == Mode.Caught && s.current != null;
-            if (on && fishModel != s.current.n)
+            if (on && (fishModel != s.current.n || fishLate && Web.Has("fish" + fishModel.ToString("00"))))
             {
                 if (fish != null) Destroy(fish.gameObject);
-                fishModel = s.current.n; fish = Models.Make("fish" + fishModel.ToString("00"), transform).transform;
+                fishModel = s.current.n; fishLate = !Web.Has("fish" + fishModel.ToString("00")); fish = Models.Make("fish" + fishModel.ToString("00"), transform).transform;
                 // 개복치처럼 키가 큰 것은 줄이고 조금 올려서 주인공을 가리지 않게 한다
                 var mf = fish.GetComponent<MeshFilter>(); float tall = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size.y : 1, size = Mathf.Min(.64f, 1.2f / Mathf.Max(.1f, tall)); fish.localScale = Vector3.one * size; fishUp = size < .64f ? .08f : 0;
             }

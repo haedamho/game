@@ -95,7 +95,7 @@ namespace Haedamho
 
         public void Open(string where)
         {
-            if (forging) return; if (place == where && where != "town") return; place = where; tab = 0; shut = false; dirty = true; warnQ = null; bubble.SetActive(false); bubT = 0; bubWait = null; content.anchoredPosition = Vector2.zero;
+            if (forging) return; if (place == where && where != "town") return; if (where == "aqua" && !Web.Has("tank")) { Web.Want("tank"); Toast("수족관을 불러오고 있어요. 잠시 뒤에 다시 눌러 주세요", 2.6f); return; } place = where; tab = 0; shut = false; dirty = true; warnQ = null; bubble.SetActive(false); bubT = 0; bubWait = null; content.anchoredPosition = Vector2.zero;
             if (where != "town") { toastLeft = 0; toastG.SetActive(false); }
             if (where != "town") Sfx.Play("open", .8f); else Sfx.Play("close", .8f);
             if (where == "aqua") view.SetTank(g.Tank.f); if (go != null) go(where); sheetY = SheetH.ContainsKey(where) ? SheetH[where] : 0; Greet();
@@ -222,8 +222,8 @@ namespace Haedamho
         {
             if (Ads.On && !tut)
             {
-                int left = g.AdBaitLeft; var a = Row(66, Soft, 14); T(a, GameRules.BaitName[GameRules.AdBaitKind] + " " + GameRules.AdBaitCount + "개 무료로 받기", 15, Ink, 14, 12, 210, 22); T(a, left > 0 ? "오늘 " + left + "번 남았어요" : "오늘은 다 받았어요. 내일 또 와요", 12, Sub, 14, 35, 210, 18); y += 4;
-                if (left > 0) B(a, "광고 보기", 246, 11, 100, 44, Gold, OnGold, 14, delegate { Ads.Show("bait", delegate(bool ok) { if (!ok || !g.AdBait()) return; Sfx.Play("coins", .7f); Talk(GameRules.BaitName[GameRules.AdBaitKind] + " " + GameRules.AdBaitCount + "개요! 큰 놈 노려 봐요.", 1); Changed(); }, NoAd); });
+                int left = g.AdBaitLeft; var a = Row(66, Soft, 14); T(a, GameRules.BaitName[GameRules.AdBaitKind] + " " + GameRules.AdBaitCount + (Web.On ? "개 패스로 받기" : "개 무료로 받기"), 15, Ink, 14, 12, 210, 22); T(a, left > 0 ? "오늘 " + left + "번 남았어요" : "오늘은 다 받았어요. 내일 또 와요", 12, Sub, 14, 35, 210, 18); y += 4;
+                if (left > 0) B(a, Web.On ? "받기" : "광고 보기", 246, 11, 100, 44, Gold, OnGold, 14, delegate { Ads.Show("bait", delegate(bool ok) { if (!ok || !g.AdBait()) return; Sfx.Play("coins", .7f); Talk(GameRules.BaitName[GameRules.AdBaitKind] + " " + GameRules.AdBaitCount + "개요! 큰 놈 노려 봐요.", 1); Changed(); }, NoAd); });
             }
             for (int i = 0; i < 4; i++)
             {
@@ -286,8 +286,8 @@ namespace Haedamho
             B(r, rc > 0 ? "모두 수리 · " + N(rc) + "골드" : "수리할 곳이 없어요", 206, 6, 152, 46, rc > 0 ? Gold : Off, rc > 0 ? OnGold : OffInk, 13, delegate { if (g.RepairCost <= 0) return; int c0 = g.RepairCost; if (!g.Repair()) { NoGold(c0 - g.s.gold, "pier"); return; } Sfx.Play("repair", .8f); Talk("말끔히 고쳤네! 새 배 같군.", 1); Changed(); });
             if (Ads.On && !tut && rc > 0)
             {
-                int left = g.AdFixLeft; if (left > 0) B(Row(50, Cream), "광고 보고 30% 수리 · 오늘 " + left + "번 남음", 0, 2, 358, 44, Soft, Ink, 14, delegate { Ads.Show("repair", delegate(bool ok) { if (!ok || !g.AdRepair()) return; Sfx.Play("repair", .8f); Talk("급한 데는 손봤네! 한결 낫지?", 1); Changed(); }, NoAd); });
-                else T(Row(26, Cream), "오늘 광고 수리는 다 썼어요.", 12, Sub, 0, 0, 358, 22);
+                int left = g.AdFixLeft; if (left > 0) B(Row(50, Cream), Ads.By + " 30% 수리 · 오늘 " + left + "번 남음", 0, 2, 358, 44, Soft, Ink, 14, delegate { Ads.Show("repair", delegate(bool ok) { if (!ok || !g.AdRepair()) return; Sfx.Play("repair", .8f); Talk("급한 데는 손봤네! 한결 낫지?", 1); Changed(); }, NoAd); });
+                else T(Row(26, Cream), "오늘 " + Ads.Word + " 수리는 다 썼어요.", 12, Sub, 0, 0, 358, 22);
             }
             T(Row(26, Cream), "마을에 있으면 5분마다 5%씩 저절로 차요.", 12, Sub, 0, 0, 358, 22); y += 6; int l = s.boat; bool m = l >= GameRules.MaxGear; T(Row(34, Cream), m ? "배 15레벨 (최고)" : "배 강화 " + l + " → " + (l + 1) + "레벨", 16, Ink, 0, 0, 358, 34);
             Info("최대 내구도", max + (m ? "" : " → " + (max + 20))); Info("최고 속도", SeaOptions.TopSpeed(l) + "%" + (m ? "" : " → " + SeaOptions.TopSpeed(l + 1) + "%")); Info("사고 피해 감소", 10 * (l / 5) + "%" + (m ? "" : " → " + 10 * ((l + 1) / 5) + "%")); Info("성공 확률", m ? "-" : Mathf.RoundToInt((float)g.UpChance(true) * 100) + "%"); Note(Warn(true));
@@ -343,10 +343,10 @@ namespace Haedamho
             {
                 int k = i; var q = Q.l[i]; var x = GameRules.QuestText(q); bool dn = q.t >= q.n, w = warnQ == q; var c = Panel("의뢰", r, new Vector2(.5f, 1), 0, -84 - i * 142, 358, 134, q.got ? Soft : dn ? (Color)new Color32(255, 240, 196, 255) : Color.white, 16);
                 T(c, new[] { "낚시", "도전", "생활" }[i], 13, new Color32(138, 92, 0, 255), 16, 10, 100, 20); T(c, N(g.QuestPay) + "골드", 14, Ink, 222, 10, 120, 20, TextAnchor.MiddleRight); T(c, x[0], 15, Ink, 16, 32, 326, 24); T(c, w ? "바꾸면 지금까지 한 " + q.t + " / " + q.n + "이 사라져요" : x[1], 12, w ? (Color)new Color32(156, 31, 16, 255) : Sub, 16, 56, 326, 18); var b = Panel("막대", c, new Vector2(0, 1), 16, -88, 206, 7, Off, 3.5f); if (q.t > 0) Panel("한 만큼", b, Vector2.zero, 0, 0, 206f * q.t / q.n, 7, Ink, 3.5f); T(c, q.t + " / " + q.n, 13, Ink, 16, 100, 120, 20);
-                if (q.got) T(c, "받았어요", 14, Sub, 242, 82, 100, 40, TextAnchor.MiddleCenter); else if (dn) B(c, "보상 받기", 242, 82, 100, 42, Gold, OnGold, 14, delegate { if (g.Claim(q)) { Sfx.Play("coins", .8f); Toast("+" + N(g.QuestPay) + "골드를 받았어요"); if (save != null) save(); DrawQuest(); } }); else if (g.CanSwap(q) && (!g.SwapNeedsAd || Ads.On)) B(c, g.SwapNeedsAd ? (w ? "광고 보고\n정말 바꾸기" : "광고 보고\n바꾸기") : w ? "정말 바꾸기" : "바꾸기", 242, 82, 100, 42, Soft, Ink, g.SwapNeedsAd ? 13 : 14, delegate { if (q.t > 0 && warnQ != q) { warnQ = q; DrawQuest(); return; } warnQ = null; Action go = delegate { if (g.s.q.l[k] == q && g.Swap(k)) { Toast("의뢰를 바꿨어요"); if (save != null) save(); } DrawQuest(); }; if (g.SwapNeedsAd) Ads.Show("quest", delegate(bool ok) { if (ok) go(); else DrawQuest(); }, NoAd); else go(); });
+                if (q.got) T(c, "받았어요", 14, Sub, 242, 82, 100, 40, TextAnchor.MiddleCenter); else if (dn) B(c, "보상 받기", 242, 82, 100, 42, Gold, OnGold, 14, delegate { if (g.Claim(q)) { Sfx.Play("coins", .8f); Toast("+" + N(g.QuestPay) + "골드를 받았어요"); if (save != null) save(); DrawQuest(); } }); else if (g.CanSwap(q) && (!g.SwapNeedsAd || Ads.On)) B(c, g.SwapNeedsAd ? (w ? Ads.By + "\n정말 바꾸기" : Ads.By + "\n바꾸기") : w ? "정말 바꾸기" : "바꾸기", 242, 82, 100, 42, Soft, Ink, g.SwapNeedsAd ? 13 : 14, delegate { if (q.t > 0 && warnQ != q) { warnQ = q; DrawQuest(); return; } warnQ = null; Action go = delegate { if (g.s.q.l[k] == q && g.Swap(k)) { Toast("의뢰를 바꿨어요"); if (save != null) save(); } DrawQuest(); }; if (g.SwapNeedsAd) Ads.Show("quest", delegate(bool ok) { if (ok) go(); else DrawQuest(); }, NoAd); else go(); });
             }
             var bn = Panel("모두 끝내면", r, new Vector2(.5f, 1), 0, -512, 358, 66, Ink, 16); T(bn, "셋 다 끝내면 새우 찌 5개", 15, Color.white, 16, 11, 220, 22); T(bn, Q.bonus ? "오늘 보상을 모두 받았어요" : "보상을 받은 의뢰 " + Q.l.Count(q => q.got) + " / 3", 12, new Color(1, 1, 1, .85f), 16, 36, 220, 18); if (g.CanBonus) B(bn, "받기", 262, 11, 80, 44, Gold, OnGold, 14, delegate { if (g.ClaimBonus()) { Sfx.Play("quest", .9f); Toast("새우 찌 5개를 받았어요"); if (save != null) save(); DrawQuest(); } });
-            T(r, !Q.changed ? "하루에 의뢰 하나를 무료로 바꿀 수 있어요." : Ads.On && Q.l.Any(q => g.CanSwap(q)) ? "나머지 의뢰는 광고를 보고 한 번씩 바꿀 수 있어요." : "오늘은 의뢰를 바꿨어요. 내일 다시 바꿀 수 있어요.", 12, Sub, 20, 588, 350, 20);
+            T(r, !Q.changed ? "하루에 의뢰 하나를 무료로 바꿀 수 있어요." : Ads.On && Q.l.Any(q => g.CanSwap(q)) ? "나머지 의뢰는 " + (Web.On ? "패스로" : "광고를 보고") + " 한 번씩 바꿀 수 있어요." : "오늘은 의뢰를 바꿨어요. 내일 다시 바꿀 수 있어요.", 12, Sub, 20, 588, 350, 20);
         }
 
         // ---------- 설정 ----------
@@ -366,7 +366,7 @@ namespace Haedamho
             var v = Panel("화질", r, new Vector2(.5f, 1), 0, -398, 358, 124, Color.white, 16); string q = qualityName != null ? qualityName() : ""; int cut = q.IndexOf(' ');
             T(v, "화질", 17, Ink, 16, 10, 100, 26); T(v, "느리거나 뜨거우면 가볍게로 바꿔 보세요", 12, Sub, 16, 36, 220, 20); T(v, cut > 0 ? "지금 " + q.Substring(cut + 1) : "", 12, Sub, 222, 14, 120, 20, TextAnchor.MiddleRight);
             for (int i = 0; i < 2; i++) { bool lo = i == 1, on = q.StartsWith("가볍게") == lo; B(v, lo ? "가볍게" : "높게", 12 + i * 169, 68, 165, 44, on ? Ink : Soft, on ? Color.white : Ink, 14, delegate { if (!on && quality != null) quality(); DrawSet(); }); }
-            if (cloud != null) DrawAccount(r); if (cloud == null || !cloud.In) T(r, "로그인하지 않고 앱을 지우면 기록이 사라질 수 있어요.", 12, Sub, 20, 660, 350, 20);
+            if (cloud != null) DrawAccount(r); if (cloud == null || !cloud.In) T(r, Web.On ? "기록은 포글 계정에 저장돼요. 로그인하면 다른 기기에서도 이어져요." : "로그인하지 않고 앱을 지우면 기록이 사라질 수 있어요.", 12, Sub, 20, Web.On ? 536 : 660, 350, 20);
         }
         // ---------- 로그인과 기록 보관 ----------
         public Cloud cloud;
@@ -425,12 +425,13 @@ namespace Haedamho
         void DrawMenu()
         {
             Clear(menuG.transform); var r = Box("안쪽", menuG.transform, 0, 0, 1, 1); r.anchorMin = new Vector2(.5f, root.anchorMin.y); r.anchorMax = new Vector2(.5f, root.anchorMax.y); r.pivot = new Vector2(.5f, .5f); r.offsetMin = new Vector2(-195, 0); r.offsetMax = new Vector2(195, 0);
-            bool town = root.gameObject.activeSelf; int n = town ? 3 : 2; string[] name = town ? new[] { "도감", "오늘의 의뢰", "설정" } : new[] { "도감", "설정" }, sub = town ? new[] { g.DexCount + " / " + GameRules.DexSize, g.HasQuests ? "" : "Lv.5부터", "" } : new[] { g.DexCount + " / " + GameRules.DexSize, "" };
+            bool town = root.gameObject.activeSelf; var name = new List<string> { "도감" }; var sub = new List<string> { g.DexCount + " / " + GameRules.DexSize };
+            if (town) { name.Add("오늘의 의뢰"); sub.Add(g.HasQuests ? "" : "Lv.5부터"); } if (Web.On && Ads.On && !tut) { name.Add("선장 패스"); sub.Add(Web.Owned ? "쓰는 중" : ""); } name.Add("설정"); sub.Add(""); int n = name.Count;
             // 마을과 바다에서 메뉴 단추 바로 아래에 펼친다
             var c = Panel("메뉴 판", r, new Vector2(1, 1), -16, town ? -64 : -126, 214, n * 54 + 12, Cream, 16); c.GetComponent<Image>().raycastTarget = true;
             for (int i = 0; i < n; i++)
             {
-                string k = name[i]; var b = B(c, "", 6, 6 + i * 54, 202, 54, new Color(1, 1, 1, 0), Ink, 16, delegate { menuG.SetActive(false); if (k == "도감") OpenDex(); else if (k == "설정") OpenSet(); else OpenQuest(); }).transform.parent; b.name = k;
+                string k = name[i]; var b = B(c, "", 6, 6 + i * 54, 202, 54, new Color(1, 1, 1, 0), Ink, 16, delegate { menuG.SetActive(false); if (k == "도감") OpenDex(); else if (k == "설정") OpenSet(); else if (k == "선장 패스") Ads.Pass("menu", delegate { dirty = true; }); else OpenQuest(); }).transform.parent; b.name = k;
                 T(b, k, 16, Ink, 14, 0, 110, 54); if (sub[i] != "") T(b, sub[i], 13, Sub, 98, 0, 90, 54, TextAnchor.MiddleRight); if (k == "오늘의 의뢰" && g.HasQuests && g.QuestReward) Round("받을 보상", b, new Vector2(1, .5f), -16, 0, 12, Red); if (i > 0) Panel("금", b, new Vector2(.5f, 1), 0, 0, 178, 1, Line, 1);
             }
         }

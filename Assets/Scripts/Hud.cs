@@ -142,7 +142,7 @@ namespace Haedamho
             }
             Show(end, over && s.tm > .8f);
             // 광고로 물고기를 지킬 수 있으면 창을 키워 단추 자리를 만든다
-            bool offer = over && Ads.On && !tut && !sunkKept && g.CanKeep; Show(keepB, offer); float up = offer ? 60 : 0; ((RectTransform)end.transform).sizeDelta = new Vector2(330, 236 + up); endT.rectTransform.anchoredPosition = new Vector2(0, 178 + up); endS.rectTransform.anchoredPosition = new Vector2(20, 84 + up); if (offer) Set(keepT, "광고 보고 물고기 " + sunkFish + "마리 지키기");
+            bool offer = over && Ads.On && !tut && !sunkKept && g.CanKeep; Show(keepB, offer); float up = offer ? 60 : 0; ((RectTransform)end.transform).sizeDelta = new Vector2(330, 236 + up); endT.rectTransform.anchoredPosition = new Vector2(0, 178 + up); endS.rectTransform.anchoredPosition = new Vector2(20, 84 + up); if (offer) Set(keepT, Ads.By + " 물고기 " + sunkFish + "마리 지키기");
             if (over && sunkKept) Set(endS, "물고기 " + sunkFish + "마리를 모두 지켰어요! 마을에 가면 소지품에 있어요." + (sunkXp > 0 ? " 경험치는 " + sunkXp.ToString("#,0") + "을 잃었어요." : ""));
             else if (over) Set(endS, sunkSafe ? (sunkFish > 0 ? "이번에 잡은 " + sunkFish + "마리를 놓쳤어요. " : "") + "5레벨까지는 초보자 보호로 경험치는 그대로이고, 배는 말끔히 고쳐 드려요." : (sunkFish > 0 ? "이번에 잡은 " + sunkFish + "마리를 놓치고 " : "") + "경험치 " + sunkXp.ToString("#,0") + "을 잃었어요.");
         }

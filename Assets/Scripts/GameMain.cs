@@ -42,7 +42,7 @@ namespace Haedamho
         void Awake()
         {
             if (me != null && me != this) { Destroy(gameObject); return; }
-            me = this; bool check = false;
+            me = this; bool check = false; Web.Use();
 #if UNITY_EDITOR
             check = UnityEditor.SessionState.GetBool(AutoCheck.Key, false);
 #endif
@@ -62,7 +62,7 @@ namespace Haedamho
             if (!check) { var st = Stats.Begin(gameObject, rules); if (st != null) { st.low = delegate { return view.Low; }; st.fps = delegate { return inTown || ui.DexOpen ? 0 : fps; }; } }
             sim = new SeaSim(Environment.TickCount); sim.roll = delegate(bool sch) { return sim.tut ? rules.TrialRoll() : rules.Roll(sch); }; sim.onCast = delegate { rules.UseBait(); }; sim.onCatch = Caught; sim.Begin(rules.Sea());
             view = new GameObject("바다 장면").AddComponent<SeaView>(); view.transform.SetParent(transform, false); view.cam = cam;
-            picked = PlayerPrefs.HasKey("low"); view.Low = lowPick = PlayerPrefs.GetInt("low", 0) == 1; power.Set(view.Low, true); view.Build(sim);
+            picked = Prefs.Has("low"); view.Low = lowPick = Prefs.Get("low", Web.Low ? 1 : 0) == 1; power.Set(view.Low, true); view.Build(sim);
             town = new GameObject("마을 장면").AddComponent<TownView>(); town.transform.SetParent(transform, false); town.cam = cam; town.Build();
 
             var au = new GameObject("소리"); au.transform.SetParent(transform, false); au.AddComponent<Sfx>(); sound = new SeaSound(sim);
@@ -73,22 +73,28 @@ namespace Haedamho
             hud.register = delegate { if (sim.current != null && rules.Register(sim.current.n, sim.current) == 0) { hud.registered = true; Sfx.Play("stamp", .8f); Save(); } };
             hud.keep = delegate { Ads.Show("keep", delegate(bool ok) { if (!ok || rules.AdKeep() == 0) return; hud.sunkKept = true; Sfx.Play("good", .7f); Store.Save(rules.s); }, delegate(string t) { ui.Toast(t, 2.8f); }); };
             hud.sunkOk = delegate { if (Ads.Busy) return; rules.LeaveSunk(); ui.Fade(delegate { ToTown(""); }); };
-            Action swap = delegate { picked = true; lowPick = !lowPick; PlayerPrefs.SetInt("low", lowPick ? 1 : 0); PlayerPrefs.Save(); };
+            Action swap = delegate { picked = true; lowPick = !lowPick; Prefs.Set("low", lowPick ? 1 : 0); Prefs.Save(); };
 
             ui = new GameObject("마을 글자").AddComponent<TownUi>(); ui.transform.SetParent(transform, false); ui.Build(rules, town);
             ui.save = Save; ui.depart = delegate { ui.Fade(ToSea); }; ui.go = GoPlace; ui.quality = swap; ui.qualityName = delegate { return (lowPick ? "가볍게" : "높게") + (power.Hot && !lowPick ? " 뜨거워서 낮춤" : " 초당 " + Mathf.RoundToInt(fps) + "장"); };
             tutor = new GameObject("튜토리얼 글자").AddComponent<Tutorial>(); tutor.transform.SetParent(transform, false); tutor.inTown = delegate { return inTown; }; tutor.busy = delegate { return ui.Fading || ended && !inTown; }; tutor.save = Save; tutor.Build(rules, sim, ui);
             tutor.leaveSea = delegate { ended = true; ui.Fade(delegate { rules.s.dur = sim.dur; rules.Resume(); ToTown("튜토리얼을 건너뛰었어요"); }); }; ui.onSell = tutor.Sold; ui.onPut = tutor.PutIn; ui.onForge = tutor.Forged;
             Ads.player = null; Ads.ready = null; if (Application.isEditor) TestAd.Use(transform); else PhoneAds.Use(transform);
+            // 포글에서는 저장과 로그인을 포글이 맡는다
+            if (Web.On) Web.onPause = delegate { if (!inTown) sim.Release(); Save(); }; else Accounts(check);
+            ToTown(""); ui.Lift(); Web.Playable();
+#if UNITY_EDITOR
+            if (check) gameObject.AddComponent<AutoCheck>();
+#endif
+        }
+
+        void Accounts(bool check)
+        {
             cloud = gameObject.AddComponent<Cloud>(); cloud.canLogin = Login.Can; cloud.openLogin = Login.Open;
             if (Application.isEditor) { Pc = new PcServer(!check); cloud.http = Pc.Call; cloud.canLogin = delegate { return true; }; cloud.openLogin = delegate(string by, Action<string, string, string> d) { d("pc", "", ""); }; }
             cloud.say = delegate(string t) { ui.Toast(t, 3); }; cloud.changed = ui.AccountChanged; cloud.safe = delegate { return inTown && !ui.Busy && !ui.Fading && !ended; }; cloud.replaced = delegate { ui.CheckClose(); tutor.Reload(); ui.Open("town"); ui.Arrive(); town.SetTank(rules.Tank.f); sim.Begin(rules.Sea()); ui.Redraw(); }; ui.cloud = cloud;
             tutor.canLoad = delegate { return !cloud.In && (cloud.canLogin("google") || cloud.canLogin("apple")); }; tutor.load = delegate { ui.OpenSet(); }; cloud.Begin(rules, check ? "chk" : "acc"); if (check) cloud.Forget();
             if (!Application.isEditor) cloud.http("GET", "/api/ids", "", "", delegate(long c, string t) { if (c == 200 && AppIds.Take(t)) ui.AccountChanged(); });
-            ToTown(""); ui.Lift();
-#if UNITY_EDITOR
-            if (check) gameObject.AddComponent<AutoCheck>();
-#endif
         }
 
         void Save() { if (rules.s.atSea) rules.s.dur = sim.dur; Store.Save(rules.s); }
@@ -116,6 +122,7 @@ namespace Haedamho
 
         void Update()
         {
+            if (Web.Paused) return;
             float raw = Time.unscaledDeltaTime, dt = Mathf.Min(.05f, raw); clock += dt;
 #if ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.Escape) && !Ads.Busy) ui.Back();
@@ -159,7 +166,7 @@ namespace Haedamho
 
             sim.inX = bot ? botX : kx != 0 ? kx : hud.stick.value; sim.inAuto = auto;
             // 도감을 보는 동안 바다는 멈춘다. 느린 기기에서도 규칙은 같은 간격으로 움직인다
-            if (!ui.DexOpen) { int n = Mathf.Max(1, Mathf.CeilToInt(dt / (1 / 60f) - .01f)); for (int i = 0; i < n; i++) sim.Step(dt / n); view.Draw(dt); }
+            if (!ui.DexOpen && !Ads.Busy) { int n = Mathf.Max(1, Mathf.CeilToInt(dt / (1 / 60f) - .01f)); for (int i = 0; i < n; i++) sim.Step(dt / n); view.Draw(dt); }
 
             if (!ended && sim.mode == Mode.Arrive) { ended = true; Track.E("game_end", Bag(rules.tripList.Count), sim.tut ? "tut" : "play", rules.s.spot); Track.E("trip_time", Track.Minutes(trip), "home", rules.s.spot); rules.s.dur = sim.dur; string note = rules.Home(sim.reefHits); Store.Save(rules.s); ui.Fade(delegate { ToTown(note != "" ? note : "마을에 돌아왔어요"); }); }
             if (!ended && sim.mode == Mode.Over) { ended = true; hud.sunkKept = false; hud.sunkSafe = rules.s.lv <= 5; rules.Sink(out hud.sunkFish, out hud.sunkXp); Track.E("sink", Bag(hud.sunkFish), "", rules.s.spot); Track.E("trip_time", Track.Minutes(trip), "sink", rules.s.spot); Store.Save(rules.s); }

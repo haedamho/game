@@ -24,7 +24,7 @@ namespace Haedamho
             if (font == null) font = Resources.Load<Font>("Fonts/NanumGothic-Bold");
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (round == null) { round = RoundSprite(); circle = CircleSprite(); ring = RingSprite(); arrowSprite = ArrowSprite(); frameSprite = Draw(64, (x, y) => { float d = Edge(x, y); return Mathf.Min(d, 5.5f - d); }, new Vector4(24, 24, 24, 24)); glowSprite = Draw(64, (x, y) => { float d = (Edge(x, y) - 12) / 6; return Mathf.Exp(-d * d) * .95f; }, new Vector4(28, 28, 28, 28)); }
-            if (thumbs == null) { thumbs = Resources.Load<Texture2D>("HM/thumbs"); baitPics = Resources.Load<Texture2D>("HM/baits"); }
+            if (thumbs == null) { thumbs = Models.Tex("thumbs"); baitPics = Models.Tex("baits"); }
             if (EventSystem.current == null) { var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)); es.transform.SetParent(transform, false); }
             // 스페이스가 마지막에 누른 버튼까지 같이 누르지 않게
             if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = false;

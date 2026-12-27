@@ -15,7 +15,7 @@ namespace Haedamho
 
         public static SaveData Load()
         {
-            if (Off) return new SaveData();
+            if (Off) return new SaveData(); if (Web.On) return Parse(Web.LoadSave()) ?? new SaveData();
             foreach (var p in new[] { Path0, Path0 + ".old" })
             {
                 try { if (!File.Exists(p)) continue; var d = JsonUtility.FromJson<SaveData>(File.ReadAllText(p, Encoding.UTF8)); if (d != null && d.version > 0) { Clean(d); return d; } }
@@ -41,7 +41,7 @@ namespace Haedamho
 
         public static void Save(SaveData d)
         {
-            if (Off) return;
+            if (Off) return; if (Web.On) { Web.Save(JsonUtility.ToJson(d)); return; }
             try { string p = Path0, tmp = p + ".new"; File.WriteAllText(tmp, JsonUtility.ToJson(d), Encoding.UTF8); if (File.Exists(p)) { File.Copy(p, p + ".old", true); File.Delete(p); } File.Move(tmp, p); }
             catch (Exception e) { Debug.LogWarning("해담호: 저장하지 못했어요. " + e.Message); }
         }

@@ -1,0 +1,328 @@
+{
+ "version": 1,
+ "assets": [
+  {
+   "kind": "audio",
+   "id": "anchor",
+   "label": "닻",
+   "role": "sfx",
+   "prompt": "Fishing game sound: anchor",
+   "url": "assets/anchor.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "bite",
+   "label": "입질",
+   "role": "sfx",
+   "prompt": "Fishing game sound: bite",
+   "url": "assets/bite.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "cast",
+   "label": "던지기",
+   "role": "sfx",
+   "prompt": "Fishing game sound: cast",
+   "url": "assets/cast.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "catch",
+   "label": "잡았을 때",
+   "role": "sfx",
+   "prompt": "Fishing game sound: catch",
+   "url": "assets/catch.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "catch2",
+   "label": "귀한 물고기",
+   "role": "sfx",
+   "prompt": "Fishing game sound: catch2",
+   "url": "assets/catch2.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "close",
+   "label": "닫기",
+   "role": "sfx",
+   "prompt": "Fishing game sound: close",
+   "url": "assets/close.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "coin",
+   "label": "동전",
+   "role": "sfx",
+   "prompt": "Fishing game sound: coin",
+   "url": "assets/coin.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "coins",
+   "label": "동전 여러 개",
+   "role": "sfx",
+   "prompt": "Fishing game sound: coins",
+   "url": "assets/coins.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "crash",
+   "label": "암초에 부딪힘",
+   "role": "sfx",
+   "prompt": "Fishing game sound: crash",
+   "url": "assets/crash.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "drop",
+   "label": "강화 하락",
+   "role": "sfx",
+   "prompt": "Fishing game sound: drop",
+   "url": "assets/drop.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "engine",
+   "label": "배 엔진",
+   "role": "ambience",
+   "prompt": "Fishing game sound: engine",
+   "url": "assets/engine.wav"
+  },
+  {
+   "kind": "audio",
+   "id": "fail",
+   "label": "강화 실패",
+   "role": "sfx",
+   "prompt": "Fishing game sound: fail",
+   "url": "assets/fail.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "fire",
+   "label": "대장간 불",
+   "role": "ambience",
+   "prompt": "Fishing game sound: fire",
+   "url": "assets/fire.wav"
+  },
+  {
+   "kind": "audio",
+   "id": "good",
+   "label": "강화 성공",
+   "role": "sfx",
+   "prompt": "Fishing game sound: good",
+   "url": "assets/good.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "great",
+   "label": "강화 대성공",
+   "role": "sfx",
+   "prompt": "Fishing game sound: great",
+   "url": "assets/great.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "gull1",
+   "label": "갈매기 1",
+   "role": "sfx",
+   "prompt": "Fishing game sound: gull1",
+   "url": "assets/gull1.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "gull2",
+   "label": "갈매기 2",
+   "role": "sfx",
+   "prompt": "Fishing game sound: gull2",
+   "url": "assets/gull2.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "gust",
+   "label": "돌풍",
+   "role": "sfx",
+   "prompt": "Fishing game sound: gust",
+   "url": "assets/gust.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "hammer",
+   "label": "망치",
+   "role": "sfx",
+   "prompt": "Fishing game sound: hammer",
+   "url": "assets/hammer.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "level",
+   "label": "레벨 오름",
+   "role": "sfx",
+   "prompt": "Fishing game sound: level",
+   "url": "assets/level.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "lose",
+   "label": "놓침",
+   "role": "sfx",
+   "prompt": "Fishing game sound: lose",
+   "url": "assets/lose.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "music",
+   "label": "마을 음악",
+   "role": "music",
+   "prompt": "Fishing game sound: music",
+   "url": "assets/music.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "open",
+   "label": "열기",
+   "role": "sfx",
+   "prompt": "Fishing game sound: open",
+   "url": "assets/open.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "plop",
+   "label": "퐁당",
+   "role": "sfx",
+   "prompt": "Fishing game sound: plop",
+   "url": "assets/plop.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "pop",
+   "label": "뽁",
+   "role": "sfx",
+   "prompt": "Fishing game sound: pop",
+   "url": "assets/pop.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "quest",
+   "label": "의뢰 완료",
+   "role": "sfx",
+   "prompt": "Fishing game sound: quest",
+   "url": "assets/quest.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "reel",
+   "label": "릴 감기",
+   "role": "ambience",
+   "prompt": "Fishing game sound: reel",
+   "url": "assets/reel.wav"
+  },
+  {
+   "kind": "audio",
+   "id": "repair",
+   "label": "수리",
+   "role": "sfx",
+   "prompt": "Fishing game sound: repair",
+   "url": "assets/repair.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "sea",
+   "label": "파도",
+   "role": "ambience",
+   "prompt": "Fishing game sound: sea",
+   "url": "assets/sea.wav"
+  },
+  {
+   "kind": "audio",
+   "id": "seasong",
+   "label": "바다 음악",
+   "role": "music",
+   "prompt": "Fishing game sound: seasong",
+   "url": "assets/seasong.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "sink",
+   "label": "침몰",
+   "role": "sfx",
+   "prompt": "Fishing game sound: sink",
+   "url": "assets/sink.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "snap",
+   "label": "줄 끊어짐",
+   "role": "sfx",
+   "prompt": "Fishing game sound: snap",
+   "url": "assets/snap.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "splash",
+   "label": "물 튀김",
+   "role": "sfx",
+   "prompt": "Fishing game sound: splash",
+   "url": "assets/splash.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "stamp",
+   "label": "도감 도장",
+   "role": "sfx",
+   "prompt": "Fishing game sound: stamp",
+   "url": "assets/stamp.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "storm",
+   "label": "폭풍",
+   "role": "ambience",
+   "prompt": "Fishing game sound: storm",
+   "url": "assets/storm.wav"
+  },
+  {
+   "kind": "audio",
+   "id": "tap",
+   "label": "누르기",
+   "role": "sfx",
+   "prompt": "Fishing game sound: tap",
+   "url": "assets/tap.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "under",
+   "label": "물속",
+   "role": "ambience",
+   "prompt": "Fishing game sound: under",
+   "url": "assets/under.wav"
+  },
+  {
+   "kind": "audio",
+   "id": "warp",
+   "label": "항구 도착",
+   "role": "sfx",
+   "prompt": "Fishing game sound: warp",
+   "url": "assets/warp.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "wave",
+   "label": "큰 파도",
+   "role": "sfx",
+   "prompt": "Fishing game sound: wave",
+   "url": "assets/wave.mp3"
+  },
+  {
+   "kind": "audio",
+   "id": "wood",
+   "label": "나무 두드림",
+   "role": "sfx",
+   "prompt": "Fishing game sound: wood",
+   "url": "assets/wood.mp3"
+  }
+ ],
+ "palette": [],
+ "tune": [],
+ "objects": []
+}
