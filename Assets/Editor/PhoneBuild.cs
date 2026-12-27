@@ -14,8 +14,13 @@ namespace Haedamho.EditorTools
     public static class Phone
     {
         public const string Id = "com.ohsang.play.haedamho", Version = "0.1.0"; const int Piece = 40 << 20;
-        /// 스토어는 같은 번호를 두 번 받지 않는다. 만든 날짜와 시각(연월일시)으로 늘 커지게 한다
-        public static string Number() { return System.DateTime.UtcNow.AddHours(9).ToString("yyMMddHH"); }
+        /// 스토어는 같은 번호를 두 번 받지 않는다. 연월일시와 10분 자리(261228004 = 12월 28일 00시 40분대)로 만들고, 10분 안에 또 만들면 지난 번호보다 1 크게 한다
+        public static string Number()
+        {
+            var t = System.DateTime.UtcNow.AddHours(9); int n = int.Parse(t.ToString("yyMMddHH")) * 10 + t.Minute / 10, old; const string f = "Build/number.txt";
+            if (File.Exists(f) && int.TryParse(File.ReadAllText(f).Trim(), out old) && old >= n) n = old + 1;
+            Directory.CreateDirectory("Build"); File.WriteAllText(f, n.ToString()); return n.ToString();
+        }
         public static Texture2D Pic(string n) { return AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon/" + n + ".png"); }
         public static void Settings()
         {
