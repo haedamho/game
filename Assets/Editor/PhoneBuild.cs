@@ -14,7 +14,7 @@ namespace Haedamho.EditorTools
     public static class Phone
     {
         public const string Id = "com.ohsang.play.haedamho", Version = "1.0.0"; const int Piece = 40 << 20;
-        /// 스토어에 보일 번호는 server 저장소가 1, 2, 3 순서로 매긴다(아이폰 1.0.0만 이 번호를 그대로 쓴다). 여기서는 연월일시와 10분 자리(261228004 = 12월 28일 00시 40분대)로 만들고, 10분 안에 또 만들면 지난 번호보다 1 크게 한다
+        /// 스토어에 보일 번호는 server 저장소가 1, 2, 3 순서로 매긴다. 여기서는 아이폰 묶음에 임시로 연월일시와 10분 자리(261228004 = 12월 28일 00시 40분대)로 만들고, 10분 안에 또 만들면 지난 번호보다 1 크게 한다
         public static string Number()
         {
             var t = System.DateTime.UtcNow.AddHours(9); int n = int.Parse(t.ToString("yyMMddHH")) * 10 + t.Minute / 10, old; const string f = "Build/number.txt";
