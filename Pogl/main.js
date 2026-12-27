@@ -9,7 +9,11 @@ const fmt = (t, v) => String(t).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String
 let unity = null
 
 // ---------- 파일 ----------
-const gunzip = (body) => body.pipeThrough(new DecompressionStream('gzip'))
+// 서버가 압축을 풀어서 보내는 일도 있어서 첫 두 글자를 보고 푼다
+async function gunzip(res) {
+  const b = new Uint8Array(await res.arrayBuffer())
+  return b[0] === 0x1f && b[1] === 0x8b ? new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip')) : b
+}
 async function get(url, tries = 3) {
   for (let i = 1; ; i++) {
     try { const r = await fetch0(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r }
@@ -24,7 +28,7 @@ async function pack(name) {
   state.set(name, 'loading')
   try {
     const r = await get(`pack/${name}.bin`)
-    const b = new Uint8Array(await new Response(gunzip(r.body)).arrayBuffer())
+    const b = new Uint8Array(await new Response(await gunzip(r)).arrayBuffer())
     const n = new DataView(b.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n)))
     let o = 4 + n
     // 모델 이름은 그림까지 다 들어온 다음에 보이게 뒤에서부터 넣는다
@@ -44,7 +48,7 @@ const FISH = Array.from({ length: 65 }, (_, i) => 'fish' + String(i).padStart(2,
 // Unity가 받으려는 두 파일은 줄여서 올렸다. 미리 받아 풀어서 건네준다
 const early = {}
 for (const [name, type] of [['haedamho.data', 'application/octet-stream'], ['haedamho.wasm', 'application/wasm']])
-  early[name] = get(`unity/${name}.bin`).then((r) => new Response(gunzip(r.body), { headers: { 'Content-Type': type } }))
+  early[name] = get(`unity/${name}.bin`).then(async (r) => new Response(await gunzip(r), { headers: { 'Content-Type': type } }))
 window.fetch = (url, opt) => {
   const name = String(url?.url || url).split('?')[0].split('/').pop(), hit = early[name]
   if (!hit) return fetch0(url, opt)
@@ -128,24 +132,28 @@ function shape() {
   const w = innerWidth, h = innerHeight
   canvas.style.width = w > h * RATIO ? Math.round(h * RATIO) + 'px' : '100%'
 }
+let step = 'start'
 async function boot() {
   addEventListener('resize', shape); shape()
   const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.5 : 2)
   canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d)
-  await pogl.ready
-  await Promise.all([loadSave(), shop(), pack('first'), script('unity/haedamho.loader.js')])
+  step = 'ready'; await pogl.ready
+  step = 'files'; await Promise.all([loadSave(), shop(), pack('first'), script('unity/haedamho.loader.js')])
+  step = 'unity'
   unity = await window.createUnityInstance(canvas, {
     dataUrl: 'unity/haedamho.data', codeUrl: 'unity/haedamho.wasm', frameworkUrl: 'unity/haedamho.framework.js',
     companyName: 'ohsangplay', productName: 'haedamho', productVersion: '1.0.0', matchWebGLToCanvasSize: false, autoSyncPersistentDataPath: false,
     showBanner: (msg, type) => console.warn('해담호: ' + type + ' ' + msg),
   }, () => {})
+  step = 'surface'
   pogl.performance.registerSurface(canvas, { kind: 'webgl2', primary: true, resize: (s) => { if (canvas.width !== s.pixelWidth) canvas.width = s.pixelWidth; if (canvas.height !== s.pixelHeight) canvas.height = s.pixelHeight } })
   pogl.performance.onLifecycle(({ active }) => send('OnLife', active ? '1' : '0'))
-  await shown; await frame(); await frame(); await frame()
+  step = 'game'; await shown; await frame(); await frame(); await frame()
   pogl.performance.reportPlayable()
   queue.push('tank', ...FISH); next()
 }
 boot().catch((e) => {
-  console.warn('해담호: 시작하지 못했어요', e); const b = $('#boot'); b.textContent = strings.boot.fail; b.hidden = false
-  pogl?.performance?.reportFailure('loading', 'boot_failed', { fatal: true })
+  const why = String(e?.message || e); console.warn('해담호: 시작하지 못했어요', step, why)
+  const b = $('#boot'); b.textContent = strings.boot.fail; const small = document.createElement('small'); small.textContent = step + ': ' + why.slice(0, 160); b.append(document.createElement('br'), small); b.hidden = false
+  pogl?.performance?.reportFailure('loading', ('boot_' + step + '_' + why.replace(/[^A-Za-z0-9]+/g, '-')).slice(0, 64), { fatal: true })
 })

@@ -20,12 +20,14 @@ namespace Haedamho.EditorTools
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; PlayerSettings.WebGL.decompressionFallback = false; PlayerSettings.WebGL.nameFilesAsHashes = false; PlayerSettings.WebGL.dataCaching = false;
                 PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.threadsSupport = false; PlayerSettings.WebGL.template = "APPLICATION:Minimal"; PlayerSettings.runInBackground = false;
                 PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Medium); PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
-                Fast(say); ok = Phone.Build(BuildTarget.WebGL, Out, BuildOptions.None, say);
+                Quiet(); Fast(say); ok = Phone.Build(BuildTarget.WebGL, Out, BuildOptions.None, say);
                 if (ok) { foreach (var f in Directory.GetFiles(Out, "*", SearchOption.AllDirectories)) say.AppendLine(f.Replace('\\', '/') + " " + new FileInfo(f).Length); File.WriteAllText("Check/" + Done, Phone.Version + "\r\n"); }
             }
             catch (System.Exception e) { ok = false; say.AppendLine("오류 " + e); }
             Phone.End("Check/" + Report, say, ok);
         }
+        // 포글에서는 소리를 포글이 내므로 Unity의 소리 장치는 끈다. 이 설정은 따로 베낀 Build/web에서만 바뀐다
+        static void Quiet() { var all = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/AudioManager.asset"); if (all == null || all.Length == 0) return; var so = new SerializedObject(all[0]); var p = so.FindProperty("m_DisableAudio"); if (p == null) return; p.boolValue = true; so.ApplyModifiedPropertiesWithoutUndo(); }
         // 실행 속도 위주로 만든다. Unity 판마다 자리가 달라서 이름으로 찾고, 없으면 기본값으로 간다
         static void Fast(System.Text.StringBuilder say)
         {
