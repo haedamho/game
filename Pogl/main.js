@@ -23,6 +23,18 @@ async function get(url, tries = 3) {
 const fetch0 = window.fetch.bind(window)
 const files = new Map(), state = new Map(), queue = []
 let running = 0
+// pack.py가 모아 둔 값을 원래 차례로 되돌린다: [한 점의 바이트 수, 개수, 차이를 낸 폭]
+function unshuffle(src, segs) {
+  const out = new Uint8Array(src.length); let o = 0
+  for (const [st, c, d] of segs) {
+    const end = o + st * c
+    if (!d || !c) { out.set(src.subarray(o, end), o); o = end; continue }
+    for (let j = 0; j < st; j++) for (let i = 0, a = o + j * c, b = o + j; i < c; i++, b += st) out[b] = src[a + i]
+    for (let i = o + st; i < end; i += d) { let carry = 0; for (let k = i; k < i + d; k++) { carry += out[k] + out[k - st]; out[k] = carry; carry >>= 8 } }
+    o = end
+  }
+  return out
+}
 // 꾸러미: [머리말 길이][머리말 JSON][파일들]
 async function pack(name) {
   state.set(name, 'loading')
@@ -32,7 +44,7 @@ async function pack(name) {
     const n = new DataView(b.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n)))
     let o = 4 + n
     // 모델 이름은 그림까지 다 들어온 다음에 보이게 뒤에서부터 넣는다
-    const all = head.map(([k, len]) => { const v = b.subarray(o, o + len); o += len; return [k, v] })
+    const all = head.map(([k, len, segs]) => { const v = b.subarray(o, o + len); o += len; return [k, segs ? unshuffle(v, segs) : v] })
     for (const [k, v] of all.reverse()) files.set(k, v)
     state.set(name, 'done')
   } catch (e) { state.delete(name); throw e }
@@ -142,6 +154,7 @@ async function boot() {
   step = 'unity'
   unity = await window.createUnityInstance(canvas, {
     dataUrl: 'unity/haedamho.data', codeUrl: 'unity/haedamho.wasm', frameworkUrl: 'unity/haedamho.framework.js',
+    streamingAssetsUrl: new URL('StreamingAssets', document.baseURI).href,   // 포글 틀 안에서는 문서 주소가 비어 있어 온전한 주소로 준다
     companyName: 'ohsangplay', productName: 'haedamho', productVersion: '1.0.0', matchWebGLToCanvasSize: false, autoSyncPersistentDataPath: false,
     showBanner: (msg, type) => console.warn('해담호: ' + type + ' ' + msg),
   }, () => {})

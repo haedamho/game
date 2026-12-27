@@ -1,6 +1,7 @@
 # 모델, 그림, 소리를 웹용으로 꾸린다. 처음 꾸러미(first)와 물고기 하나씩, 수족관
 import os,glob,json,struct,gzip,io,subprocess,sys
 from PIL import Image
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from shuffle import segs,fwd
 HM='/home/claude/assets/Resources/HM/';HS='/home/claude/assets/Resources/HS/';OUT='/home/claude/pogl/site/'
 os.makedirs(OUT+'pack',exist_ok=True);os.makedirs(OUT+'assets',exist_ok=True)
 def textures(f):
@@ -13,11 +14,16 @@ def pic(t,cut,most):
     i=Image.open(HM+t+'.png');k=min(1,most/max(i.size));
     if k<1:i=i.resize((round(i.size[0]*k),round(i.size[1]*k)),Image.LANCZOS)
     s=io.BytesIO()
-    if cut or t in('thumbs','baits'):i.save(s,'PNG',optimize=True)
+    if cut or t in('thumbs','baits'):i.convert('RGBA').quantize(256,method=Image.Quantize.FASTOCTREE,dither=Image.Dither.FLOYDSTEINBERG).save(s,'PNG',optimize=True)
     else:i.convert('RGB').save(s,'JPEG',quality=88,subsampling=0)
     return s.getvalue()
 def write(name,items):
-    head=json.dumps([[k,len(v)] for k,v in items.items()]).encode();raw=struct.pack('<I',len(head))+head+b''.join(items.values());z=gzip.compress(raw,9,mtime=0);open(OUT+'pack/'+name+'.bin','wb').write(z);return len(z)
+    # 모델은 같은 종류의 값끼리 모으고 앞 값과의 차이로 바꿔서 압축이 잘 되게 한다. main.js의 unshuffle이 되돌린다
+    head=[];body=[]
+    for k,v in items.items():
+        if v[:1]==b'\x89' or v[:2]==b'\xff\xd8':head.append([k,len(v)]);body.append(v)
+        else:g=segs(v,'_pose' in k);head.append([k,len(v),g]);body.append(fwd(v,g))
+    h=json.dumps(head,separators=(',',':')).encode();raw=struct.pack('<I',len(h))+h+b''.join(body);z=gzip.compress(raw,9,mtime=0);open(OUT+'pack/'+name+'.bin','wb').write(z);return len(z)
 def items(models,most):
     d={};tx={}
     for m in models:
