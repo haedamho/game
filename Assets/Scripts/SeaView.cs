@@ -207,7 +207,7 @@ namespace Haedamho
             }
             else for (int i = 0; i < 3; i++)
             {
-                float g = t * .25f + i * 2.1f; uFish[i] = new Vector4(s.point.x + Mathf.Cos(g) * (1.3f + i * .7f), s.point.z + Mathf.Sin(g) * (1 + i * .5f), g + 1.57f, 1.25f - i * .22f); o[i] = s.returning ? 0 : .8f;
+                float g = t * .25f + i * 2.1f; uFish[i] = new Vector4(s.point.x + Mathf.Cos(g) * (1.3f + i * .7f), s.point.z + Mathf.Sin(g) * (1 + i * .5f), g + 1.57f, 1.25f - i * .22f); o[i] = .8f;
             }
             Shader.SetGlobalVectorArray(IdFish, uFish); Shader.SetGlobalVector(IdFishO, o);
             for (int i = 0; i < 4; i++)

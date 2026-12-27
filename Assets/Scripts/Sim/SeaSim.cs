@@ -63,6 +63,7 @@ namespace Haedamho.Sim
     public class SeaSim
     {
         public const float GateX = 0f, GateZ = 10f;
+        const float Wear = 1;
 
         // 조작
         public float inX;
@@ -115,7 +116,7 @@ namespace Haedamho.Sim
         public void Begin(SeaOptions o)
         {
             opt = o; mode = Mode.Sail; dur = o.dur;
-            x = 0; z = 0; yaw = 0; v = 0; yawRate = 0; tm = 0; storm = 0; amp = 1; ringOpacity = 1; power = 0; shake = 0; rush = 0; big = false;
+            x = 0; z = 0; yaw = 0; v = 0; yawRate = 0; tm = 0; storm = 0; amp = 1; ringOpacity = 1; power = 0; shake = 0; rush = 0; big = false; homeSet = false;
             inX = 0; inForward = false; inAuto = false; near = false; returning = false; left = false; held = false; msg = ""; msgT = 0; reefHits = 0; hitT = 0;
             gust = 0; gustClock = 9; anchored = false; cooldown = 0; offTime = 0; edgeTime = 0; school = null; current = null;
             bag.Clear(); bursts.Clear();
@@ -125,6 +126,8 @@ namespace Haedamho.Sim
             PlaceReefs(true);
         }
 
+        /// 마을로 안내받는 중에 낚시 포인트에 와 있다
+        public bool AtPoint { get { return mode == Mode.Sail && returning && Hyp(point.x - x, point.z - z) < 8.5f; } }
         public float GateDistance { get { return Hyp(x - GateX, z - GateZ); } }
         public P2 Goal { get { return returning ? new P2(GateX, GateZ) : point; } }
         public float GoalDistance { get { var g = Goal; return Hyp(g.x - x, g.z - z); } }
@@ -159,12 +162,12 @@ namespace Haedamho.Sim
         {
             float X = x + ux * D * s - uz * l, Z = z + uz * D * s + ux * l;
             if (!all && Hyp(X - x, Z - z) < 13) return false;
-            if (Hyp(X - g.x, Z - g.z) < 9 || Hyp(X, Z - GateZ) < 9) return false;
+            if (Hyp(X - g.x, Z - g.z) < 9 || Hyp(X - point.x, Z - point.z) < 9 || Hyp(X, Z - GateZ) < 9) return false;
             r.x = X; r.z = Z; r.r = 2; r.on = true; r.y = all ? -.25f : -3f; r.rot = R() * 6;
             return true;
         }
 
-        int ambush = -1; bool ambushTold;
+        int ambush = -1; bool ambushTold, homeSet;
 
         // 가는 길을 먼저 비우고, 확률에 걸리면 길 위에 하나만 놓는다
         void PlaceReefs(bool all)
@@ -263,7 +266,7 @@ namespace Haedamho.Sim
         public void Next()
         {
             if (mode != Mode.Caught) return;
-            mode = Mode.Sail; current = null; if (tut) { point = new P2(6, -38); return; }
+            mode = Mode.Sail; current = null; homeSet = false; if (tut) { point = new P2(6, -38); return; }
             if (school != null && --school.n > 0) return;
             school = !returning && R() < opt.schoolChance ? new School { t = 28, n = 3 } : null;
             if (school != null) PlacePoint(45, 60, 17); else PlacePoint(22, 52, 17);
@@ -274,7 +277,8 @@ namespace Haedamho.Sim
         {
             if (mode != Mode.Sail) return;
             returning = !returning;
-            if (returning && !tut) PlaceReefs(false);
+            // 안내를 바꿀 때마다 암초가 옮겨 다니지 않게, 돌아가는 길의 암초는 포인트마다 한 번만 놓는다
+            if (returning && !tut && !homeSet) { homeSet = true; PlaceReefs(false); }
         }
 
         public void Enter()
@@ -288,13 +292,14 @@ namespace Haedamho.Sim
         {
             time += dt; tm += dt;
             bool atSea = mode != Mode.Caught && mode != Mode.Over && mode != Mode.Arrive;
-            if (atSea) dur -= opt.rate * dt;
             storm += ((gust > 0 ? 1 : 0) - storm) * Ease(dt, 1.4f); amp = 1 + storm * .95f;
 
             bool sail = mode == Mode.Sail, go = inForward || (inAuto && !near);
             // 6초 동안 점점 빨라지고, 손을 떼면 금방 풀린다. 붙은 속도는 평소 속도까지 빨리 줄어서 포인트를 지나치지 않는다
             rush = Clamp(rush + (sail && go ? dt / 6 : -dt), 0, 1);
             float cruise = 5.2f * opt.speed / 1.28f, tv = sail && go ? cruise * (1 + opt.boost * rush * rush * (3 - 2 * rush)) : 0;
+            // 가속이 붙은 만큼 배도 빨리 닳는다. 그래서 같은 거리를 갈 때 닳는 양은 평소 속도로 갈 때와 같다
+            if (atSea) dur -= opt.rate * dt * (1 + Wear * Math.Max(0, v / cruise - 1));
             v += (tv - v) * Ease(dt, tv > 0 ? .85f : !sail ? 4.5f : v > cruise ? 1.6f : .62f);
             yawRate += ((sail ? -inX : 0) * Math.Max(.55f, .18f + .62f * Math.Min(1, v / 3)) - yawRate) * Ease(dt, 2.4f);
             yaw += yawRate * dt; x -= Sin(yaw) * v * dt; z -= Cos(yaw) * v * dt;
@@ -302,7 +307,7 @@ namespace Haedamho.Sim
 
             near = sail && !returning && Hyp(point.x - x, point.z - z) < 8.5f;
             if (sail && returning && GateDistance < 2.6f) { mode = Mode.Arrive; tm = 0; inForward = false; }
-            ringOpacity += ((!returning && (mode == Mode.Sail || mode == Mode.Aim) ? 1 : 0) - ringOpacity) * Ease(dt, 4);
+            ringOpacity += ((mode == Mode.Sail || mode == Mode.Aim ? 1 : 0) - ringOpacity) * Ease(dt, 4);
 
             StepGust(dt, sail);
             StepReefs(dt, sail);

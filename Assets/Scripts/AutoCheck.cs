@@ -107,7 +107,7 @@ namespace Haedamho
             yield return Until(delegate { return s.gustClock > 3.3f; }, 5); yield return Snap("돌풍 맞음"); s.gust = 0; yield return new WaitForSecondsRealtime(3);
 
             // 귀환
-            if (!s.returning) s.ToggleReturn(); yield return new WaitForSecondsRealtime(.5f); yield return Snap("귀환 시작");
+            if (!s.returning) s.ToggleReturn(); yield return new WaitForSecondsRealtime(.5f); yield return Snap("귀환 시작"); s.ToggleReturn(); yield return new WaitForSecondsRealtime(.5f); yield return Snap("다시 낚시 포인트 안내"); s.ToggleReturn();
             yield return Sail(delegate { return s.CanEnter; }, 90); s.Release(); yield return Snap("마을 앞"); s.Enter(); yield return Until(delegate { return g.InTown; }, 6); yield return Wait(1); yield return Snap("마을에 돌아옴");
             R.s.sel = 3; ui.depart(); yield return Until(delegate { return !g.InTown; }, 5); yield return Wait(1.5f); yield return Snap("안개 만"); ui.CheckClose();
             R.s.bag.Add(new Fish { n = 3, l = 20, at = 3, trip = true }); R.s.bag.Add(new Fish { n = 8, l = 30, at = 3, trip = true }); int b0 = R.s.bag.Count;

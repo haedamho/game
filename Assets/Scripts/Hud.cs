@@ -21,8 +21,8 @@ namespace Haedamho
         Text placeT, baitT, lvlT, cGrade, cLen, cXp, cLv, cPay, cDex, cQuest; RectTransform cBar; GameObject baitB, menuB, regB, lvl; RawImage baitP; int baitShown = -1;
         RectTransform durFill, tenBand, tenMark, powFill, arrow;
         GameObject big; RectTransform bigR; Text bigT;
-        GameObject bagG, distG, top, guide, tension, bite, warn, msg, tip, auton, act, gauge, card, end, enterB;
-        Text durT, bagT, homeT, guideT, tenT, distT, warnT, msgT, tipT, autoT, actT, cardT, endT, endS;
+        GameObject bagG, distG, top, guide, tension, bite, warn, msg, tip, auton, act, gauge, card, end, enterB, hereB, swapG;
+        Text durT, bagT, guideT, tenT, distT, warnT, msgT, tipT, autoT, actT, cardT, endT, endS;
         Image durI, actI, actE, autoI, arrowI, riskI;
 
         public void Build(SeaSim sim, GameRules rules)
@@ -30,22 +30,22 @@ namespace Haedamho
             s = sim; g = rules;
             MakeCanvas("바다 화면", 0);
 
-            // 위: 내구도 / 잡은 수, 화질, 귀환
+            // 위: 내구도 / 잡은 수, 찌, 메뉴 / 어디로 안내할지
             top = Panel("위", root, new Vector2(.5f, 1), 0, -12, 358, 54, Dark).gameObject;
             placeT = Label(top.transform, "", 14, Color.white, TextAnchor.MiddleLeft, 14, 26, 220, 20);
             durT = Label(top.transform, "", 14, Color.white, TextAnchor.MiddleRight, 224, 26, 120, 20);
             var bar = Panel("막대", top.transform, new Vector2(0, 0), 14, 10, 330, 9, new Color(1, 1, 1, .25f), 4.5f);
             durI = Panel("남은 내구도", bar, new Vector2(0, 0), 0, 0, 330, 9, Green, 4.5f).GetComponent<Image>(); durFill = (RectTransform)durI.transform;
             var bagP = Panel("잡은 수", root, new Vector2(0, 1), 16, -74, 60, 44, Dark); bagT = Label(bagP, "", 14, Color.white, TextAnchor.MiddleCenter, 0, 0, 60, 44); bagG = bagP.gameObject;
-            homeT = Button("귀환", root, new Vector2(1, 1), -76, -74, 80, 44, Cream, Ink, 14, delegate { if (home != null) home(); });
             baitT = Button("찌", root, new Vector2(0, 1), 82, -74, 112, 44, Dark, Color.white, 13, delegate { if (!g.NextBait()) { flash = "찌는 상점에서 살 수 있어요"; flashT = 2.2f; } }); baitB = baitT.transform.parent.gameObject; baitT.rectTransform.anchoredPosition = new Vector2(32, 0); baitT.rectTransform.sizeDelta = new Vector2(76, 44); baitT.alignment = TextAnchor.MiddleLeft;
             baitP = BaitPic(baitB.transform, 0, new Vector2(0, .5f), 5, 0, 26);
             menuB = MenuButton(root, new Vector2(1, 1), -16, -74, 52, 44, Dark, Color.white, delegate { if (menu != null) menu(); });
 
-            guide = Panel("안내", root, new Vector2(0, 1), 16, -126, 190, 38, Dark).gameObject;
+            // 찌처럼 누를 때마다 낚시 포인트와 마을 워프가 번갈아 바뀐다
+            guideT = Button("안내", root, new Vector2(0, 1), 16, -126, 250, 44, Dark, Color.white, 14, delegate { if (tut || home == null) return; home(); flash = s.returning ? "마을 워프로 안내할게요" : s.school != null ? "물고기 떼로 안내할게요" : "낚시 포인트로 안내할게요"; flashT = 1.6f; }); guide = guideT.transform.parent.gameObject; guideT.alignment = TextAnchor.MiddleLeft; guideT.rectTransform.anchoredPosition = new Vector2(42, 0); guideT.rectTransform.sizeDelta = new Vector2(150, 44);
+            swapG = Panel("바꾸기", guide.transform, new Vector2(1, .5f), -8, 0, 52, 28, new Color(1, 1, 1, .16f), 9).gameObject; Label(swapG.transform, "바꾸기", 12, Color.white, TextAnchor.MiddleCenter, 0, 0, 52, 28);
             var ar = new GameObject("화살표", typeof(RectTransform), typeof(Image)); ar.transform.SetParent(guide.transform, false); arrow = (RectTransform)ar.transform; arrowI = ar.GetComponent<Image>(); arrowI.sprite = arrowSprite; arrowI.raycastTarget = false;
             arrow.anchorMin = arrow.anchorMax = new Vector2(0, .5f); arrow.anchoredPosition = new Vector2(22, 0); arrow.sizeDelta = new Vector2(22, 22);
-            guideT = Label(guide.transform, "", 14, Color.white, TextAnchor.MiddleLeft, 42, 0, 140, 38);
 
             // 줄다리기
             tension = Panel("줄다리기", root, new Vector2(.5f, 1), 0, -74, 358, 92, Dark, 14).gameObject;
@@ -72,6 +72,7 @@ namespace Haedamho
             var a = Round("큰 버튼", root, new Vector2(1, 0), -20, 44, 116, Dark); a.GetComponent<Image>().raycastTarget = true; act = a.gameObject; actI = a.GetComponent<Image>(); actT = Label(a, "", 18, Color.white, TextAnchor.MiddleCenter, 0, 0, 116, 116);
             var hb = act.AddComponent<HoldButton>(); hb.down = delegate { if (press != null) press(); }; hb.up = delegate { if (release != null) release(); };
             enterB = Button("마을로 들어가기", root, new Vector2(1, 0), -16, 176, 134, 44, Color.white, Ink, 14, delegate { if (enter != null) enter(); }).transform.parent.gameObject;
+            hereB = Button("여기서 낚시하기", root, new Vector2(1, 0), -16, 176, 134, 44, Color.white, Ink, 14, delegate { if (home != null) home(); }).transform.parent.gameObject;
             gauge = Panel("던지는 힘", root, new Vector2(1, 0), -146, 48, 16, 108, Dark, 8).gameObject; powFill = Panel("힘", gauge.transform, new Vector2(0, 0), 3, 3, 10, 0, Gold, 5); Ring(st, 128); Ring(a, 116); actE = a.Find("테두리").GetComponent<Image>();
 
             // 레벨업, 잡은 물고기, 침몰
@@ -102,8 +103,7 @@ namespace Haedamho
             Set(durT, Mathf.CeilToInt(s.dur) + " / " + Mathf.RoundToInt(s.opt.maxDur)); durFill.sizeDelta = new Vector2(330 * q, 9); durI.color = q < .25f ? Red : q < .5f ? Gold : Green;
             Set(placeT, s.opt.spot + ". " + GameRules.SpotName[s.opt.spot] + " · 배 내구도"); Set(bagT, Trip + "마리");
             int bk = g.s.bait; Set(baitT, GameRules.BaitName[bk] + (bk > 0 ? " " + g.s.baits[bk] : "")); if (bk != baitShown) { baitShown = bk; baitP.uvRect = new Rect(bk * .25f, 0, .25f, 1); }
-            Show(homeT.transform.parent.gameObject, sail && !tut); Set(homeT, s.returning ? "귀환 취소" : "귀환");
-            bool gd = sail && !w && !s.near; Show(guide, gd);
+            bool gd = sail && !w && !(tut && s.near); Show(guide, gd); Show(swapG, !tut);
             if (gd)
             {
                 arrow.localRotation = Quaternion.Euler(0, 0, s.GoalAngle * Mathf.Rad2Deg); arrowI.color = s.returning ? Sky : s.school != null ? new Color32(255, 157, 77, 255) : (Color)Gold;
@@ -124,9 +124,9 @@ namespace Haedamho
             Show(lvl, caught && levelT > 0); if (levelT > 0) Set(lvlT, g.s.lv + "레벨이 됐어요!");
             string t = !play || w ? "" : sail ? (s.near ? (s.school != null ? "물고기 떼예요! " + s.school.n + "마리까지 금방 물어요" : "물고기가 보여요") : s.returning ? "워프 10m 안에서 마을로 들어갈 수 있어요" : autoOn ? "방향만 조종하세요" : "누르고 있으면 점점 빨라져요")
                 : s.mode == Mode.Aim ? "손을 떼면 날아가요" : s.mode == Mode.Wait ? "찌가 가라앉을 때까지 기다리세요" : s.mode == Mode.Pull ? "누르면 오른쪽, 떼면 왼쪽 · 초록 칸을 따라가세요" : "";
-            bool aim = s.mode == Mode.Aim; bool tp = !tut && t != "" && !(s.CanEnter && !s.near); Show(tip, tp); Set(tipT, t); if (tp) { var tr = (RectTransform)tip.transform; tr.sizeDelta = new Vector2(tipT.preferredWidth + 30, 34); tipT.rectTransform.sizeDelta = tr.sizeDelta; } Show(gauge, aim); if (aim) powFill.sizeDelta = new Vector2(10, 102 * s.power);
+            bool aim = s.mode == Mode.Aim; bool tp = !tut && t != "" && !(s.CanEnter && !s.near) && !s.AtPoint; Show(tip, tp); Set(tipT, t); if (tp) { var tr = (RectTransform)tip.transform; tr.sizeDelta = new Vector2(tipT.preferredWidth + 30, 34); tipT.rectTransform.sizeDelta = tr.sizeDelta; } Show(gauge, aim); if (aim) powFill.sizeDelta = new Vector2(10, 102 * s.power);
             Show(stick.gameObject, sail || aim); Show(auton, sail && !w); Set(autoT, autoOn ? "자동 전진\n켜짐" : "자동 전진\n꺼짐"); autoI.color = autoOn ? Gold : Dark; autoT.color = autoOn ? new Color32(43, 32, 0, 255) : (Color32)Color.white;
-            Show(act, play); Show(enterB, s.CanEnter && !s.near && (!tut || s.returning));
+            Show(act, play); Show(enterB, s.CanEnter && !s.near && (!tut || s.returning)); Show(hereB, s.AtPoint && !w && !tut && !s.CanEnter);
             Set(actT, w ? "닻\n내리기" : sail ? (s.near ? "찌\n던지기" : "앞으로\n가기") : aim ? "떼면\n던지기" : s.mode == Mode.Bite ? "지금\n당기기" : s.mode == Mode.Wait || s.mode == Mode.Fly ? "기다리기" : "당기기");
             bool hot = w || (sail && s.near) || aim || s.mode == Mode.Bite || s.mode == Mode.Pull; actI.color = hot ? Gold : Dark; actE.color = hot ? Color.white : new Color(1, 1, 1, .75f); actT.color = hot ? new Color32(43, 32, 0, 255) : (Color32)Color.white;
             Show(card, caught && s.tm > .5f);
