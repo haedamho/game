@@ -20,6 +20,7 @@ namespace Haedamho
         SeaSim s; GameRules g;
         Text placeT, baitT, lvlT, cGrade, cLen, cXp, cLv, cPay, cDex, cQuest; RectTransform cBar; GameObject baitB, menuB, regB, lvl; RawImage baitP; int baitShown = -1;
         RectTransform durFill, tenBand, tenMark, powFill, arrow;
+        GameObject big; RectTransform bigR; Text bigT;
         GameObject bagG, distG, top, guide, tension, bite, warn, msg, tip, auton, act, gauge, card, end, enterB;
         Text durT, bagT, homeT, guideT, tenT, distT, warnT, msgT, tipT, autoT, actT, cardT, endT, endS;
         Image durI, actI, actE, autoI, arrowI, riskI;
@@ -58,6 +59,7 @@ namespace Haedamho
 
             distG = Panel("거리", root, new Vector2(0, 0), 16, 44, 130, 76, Dark, 14).gameObject; Label(distG.transform, "배까지 남은 거리", 13, Color.white, TextAnchor.MiddleLeft, 14, 46, 110, 20); distT = Label(distG.transform, "", 26, Color.white, TextAnchor.MiddleLeft, 14, 10, 110, 34);
             bite = Round("입질", root, new Vector2(.5f, 1), 0, -200, 68, Gold).gameObject; Label(bite.transform, "!", 42, new Color32(150, 30, 20, 255), TextAnchor.MiddleCenter, 0, 0, 68, 68);
+            bigR = Panel("대어", root, new Vector2(.5f, 1), 0, -240, 216, 76, Gold, 24); bigR.pivot = new Vector2(.5f, .5f); big = bigR.gameObject; bigT = Label(big.transform, "대어!", 40, new Color32(150, 30, 20, 255), TextAnchor.MiddleCenter, 0, 0, 216, 76);
             warn = Panel("돌풍", root, new Vector2(.5f, 1), 0, -200, 270, 74, Dark, 16).gameObject; warnT = Label(warn.transform, "", 22, Color.white, TextAnchor.MiddleCenter, 0, 32, 270, 34);
             Label(warn.transform, "제때 닻을 내리면 피해가 절반이에요", 13, Color.white, TextAnchor.MiddleCenter, 0, 10, 270, 20);
             msg = Panel("알림", root, new Vector2(.5f, 1), 0, -206, 270, 44, new Color32(7, 20, 28, 244)).gameObject; msgT = Label(msg.transform, "", 16, Color.white, TextAnchor.MiddleCenter, 0, 0, 270, 44);
@@ -114,10 +116,13 @@ namespace Haedamho
                 bool risk = s.edgeTime > 0 || s.offTime > 2; riskI.color = risk ? new Color32(120, 30, 22, 225) : s.offTime > .8f ? new Color32(110, 74, 16, 215) : (Color32)Dark;
                 Set(tenT, s.offTime > 2 ? "놓치기 직전이에요" : s.offTime > .8f ? "벗어났어요" : s.ten < s.lo ? "느슨해요" : s.ten > s.hi ? "너무 팽팽해요" : "좋아요"); Set(distT, Mathf.CeilToInt(s.dist) + "m");
             }
-            Show(bite, s.mode == Mode.Bite); Show(warn, w); if (w) Set(warnT, "돌풍 " + Mathf.Max(1, Mathf.CeilToInt(3 - s.gustClock)) + "초 전");
+            Show(bite, s.mode == Mode.Bite);
+            // 대어: 걸린 순간 톡 튀어나와 1.8초 동안 보인다
+            bool bg = s.mode == Mode.Pull && s.big && s.tm < 1.8f; Show(big, bg); if (bg) bigR.localScale = Vector3.one * (s.tm < .12f ? .5f + s.tm / .12f * .7f : 1 + .2f * Mathf.Exp(-(s.tm - .12f) * 9) + .03f * Mathf.Sin(s.tm * 14));
+             Show(warn, w); if (w) Set(warnT, "돌풍 " + Mathf.Max(1, Mathf.CeilToInt(3 - s.gustClock)) + "초 전");
             string ms = s.msg != "" ? s.msg : flashT > 0 ? flash : ""; Show(msg, play && !w && ms != "" && levelT <= 0); if (ms != "") Set(msgT, ms);
             Show(lvl, caught && levelT > 0); if (levelT > 0) Set(lvlT, g.s.lv + "레벨이 됐어요!");
-            string t = !play || w ? "" : sail ? (s.near ? (s.school != null ? "물고기 떼예요! " + s.school.n + "마리까지 금방 물어요" : "물고기가 보여요") : s.returning ? "워프 10m 안에서 마을로 들어갈 수 있어요" : autoOn ? "방향만 조종하세요" : "누르고 있으면 계속 나아가요")
+            string t = !play || w ? "" : sail ? (s.near ? (s.school != null ? "물고기 떼예요! " + s.school.n + "마리까지 금방 물어요" : "물고기가 보여요") : s.returning ? "워프 10m 안에서 마을로 들어갈 수 있어요" : autoOn ? "방향만 조종하세요" : "누르고 있으면 점점 빨라져요")
                 : s.mode == Mode.Aim ? "손을 떼면 날아가요" : s.mode == Mode.Wait ? "찌가 가라앉을 때까지 기다리세요" : s.mode == Mode.Pull ? "누르면 오른쪽, 떼면 왼쪽 · 초록 칸을 따라가세요" : "";
             bool aim = s.mode == Mode.Aim; bool tp = !tut && t != "" && !(s.CanEnter && !s.near); Show(tip, tp); Set(tipT, t); if (tp) { var tr = (RectTransform)tip.transform; tr.sizeDelta = new Vector2(tipT.preferredWidth + 30, 34); tipT.rectTransform.sizeDelta = tr.sizeDelta; } Show(gauge, aim); if (aim) powFill.sizeDelta = new Vector2(10, 102 * s.power);
             Show(stick.gameObject, sail || aim); Show(auton, sail && !w); Set(autoT, autoOn ? "자동 전진\n켜짐" : "자동 전진\n꺼짐"); autoI.color = autoOn ? Gold : Dark; autoT.color = autoOn ? new Color32(43, 32, 0, 255) : (Color32)Color.white;

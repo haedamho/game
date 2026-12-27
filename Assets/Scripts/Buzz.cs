@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 namespace Haedamho
 {
     // 번호는 HaedamBuzz.mm, Buzz.java와 같다
-    public enum Feel { Bite = 0, Hook = 1, Catch = 2, Rare = 3, Great = 4, Good = 5, Fail = 6, Drop = 7 }
+    public enum Feel { Bite = 0, Hook = 1, Catch = 2, Rare = 3, Great = 4, Good = 5, Fail = 6, Drop = 7, Big = 8 }
 
     public static class Buzz
     {

@@ -77,7 +77,7 @@ namespace Haedamho
             // 음악은 폭풍이 오면 작아지고, 입질과 줄다리기 때는 물러나서 중요한 소리가 들리게 한다. 도감이나 설정을 열어도 이어진다
             var m = s.mode; float song = m == Sim.Mode.Over ? 0 : m == Sim.Mode.Bite || m == Sim.Mode.Pull ? .32f : m == Sim.Mode.Caught ? .40f : .55f; Sfx.Hold("seasong", song * (1 - s.storm * .5f), 1, true);
             Sfx.Hold("sea", .8f - s.storm * .3f); Sfx.Hold("storm", s.storm * 1.1f);
-            Sfx.Hold("engine", run && (s.mode == Sim.Mode.Sail || sp > .1f) ? .10f + sp * .42f : 0, .82f + sp * .5f);
+            Sfx.Hold("engine", run && (s.mode == Sim.Mode.Sail || sp > .1f) ? .10f + sp * .42f : 0, .82f + Mathf.Min(1.7f, Mathf.Abs(s.v) / 6) * .5f);
             Sfx.Hold("reel", s.mode == Sim.Mode.Pull && s.held && run ? .9f : 0, .85f + s.ten * .4f); if (paused) return;
 
             if (s.mode != mode)
@@ -87,7 +87,7 @@ namespace Haedamho
                     case Sim.Mode.Fly: Sfx.Play("cast", .9f); break;
                     case Sim.Mode.Wait: Sfx.Play("plop", .8f); break;
                     case Sim.Mode.Bite: Sfx.Play("bite", .9f); Buzz.Play(Feel.Bite); break;
-                    case Sim.Mode.Pull: Sfx.Play("splash", .55f); Buzz.Play(Feel.Hook); break;
+                    case Sim.Mode.Pull: Sfx.Play("splash", .55f); Buzz.Play(s.big ? Feel.Big : Feel.Hook); break;
                     case Sim.Mode.Caught: Sfx.Play(s.current != null && s.current.S.grade >= 4 ? "catch2" : "catch", .8f); Buzz.Play(s.current != null && s.current.S.grade >= 4 ? Feel.Rare : Feel.Catch); break;
                     case Sim.Mode.Over: Sfx.Play("sink", 1); break;
                     case Sim.Mode.Arrive: Sfx.Play("warp", .8f); break;

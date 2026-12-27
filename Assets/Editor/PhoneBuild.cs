@@ -151,7 +151,7 @@ namespace Haedamho.EditorTools
         public static void After(BuildTarget target, string path)
         {
             if (target != BuildTarget.iOS) return; string f = PBXProject.GetPBXProjectPath(path); var p = new PBXProject(); p.ReadFromFile(f);
-            p.AddFrameworkToProject(p.GetUnityFrameworkTargetGuid(), "AuthenticationServices.framework", false); string main = p.GetUnityMainTargetGuid(); p.WriteToFile(f);
+            p.AddFrameworkToProject(p.GetUnityFrameworkTargetGuid(), "AuthenticationServices.framework", false); p.AddFrameworkToProject(p.GetUnityFrameworkTargetGuid(), "CoreHaptics.framework", false); string main = p.GetUnityMainTargetGuid(); p.WriteToFile(f);
             var c = new ProjectCapabilityManager(f, "haedamho.entitlements", null, main); c.AddSignInWithApple(); c.WriteToFile();
             // 암호 수출 질문을 건너뛴다(보통의 https만 쓴다)
             string i = Path.Combine(path, "Info.plist"); var d = new PlistDocument(); d.ReadFromFile(i); d.root.SetBoolean("ITSAppUsesNonExemptEncryption", false); d.root.SetString("CFBundleDevelopmentRegion", "ko"); d.WriteToFile(i);

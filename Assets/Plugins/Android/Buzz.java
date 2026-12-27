@@ -17,8 +17,9 @@ public final class Buzz {
         {0, 30, 90, 60},                // 성공
         {0, 60, 130, 35},               // 실패
         {0, 50, 60, 50, 60, 120},       // 단계 하락
+        {0, 30, 130, 750},              // 대어: 걸림 뒤에 길게
     };
-    private static final int[] POWER = {255, 160, 190, 230, 255, 190, 140, 200};
+    private static final int[] POWER = {255, 160, 190, 230, 255, 190, 140, 200, 255};
 
     private Buzz() {}
 

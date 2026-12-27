@@ -86,10 +86,11 @@ namespace Haedamho
             yield return new WaitForSecondsRealtime(.5f); yield return Snap("찌 날아감");
             yield return Until(delegate { return s.mode == Mode.Wait && s.tm > .9f; }, 5); yield return Snap("기다리기");
             yield return Until(delegate { return s.mode == Mode.Bite && s.tm > .15f; }, 10); yield return Snap("입질");
-            s.Press(); float t = 0; bool a = false, moved = false;
+            s.Press(); float t = 0; bool a = false, moved = false, bigShot = false;
             while (s.mode == Mode.Pull && t < 90)
             {
                 t += Mathf.Min(.1f, Time.unscaledDeltaTime); bool want = s.ten < (s.lo + s.hi) / 2; if (want != s.held) { if (want) s.Press(); else s.Release(); }
+                if (!bigShot && t > .3f) { bigShot = true; s.big = true; yield return Snap("대어 알림"); s.big = false; }
                 if (!a && t > 2) { a = true; yield return Snap("줄다리기"); }
                 if (!moved && t > 5) { moved = true; yield return Snap("줄다리기 뒤쪽"); }
                 yield return null;

@@ -290,7 +290,7 @@ namespace Haedamho
                 else T(Row(26, Cream), "오늘 광고 수리는 다 썼어요.", 12, Sub, 0, 0, 358, 22);
             }
             T(Row(26, Cream), "마을에 있으면 5분마다 5%씩 저절로 차요.", 12, Sub, 0, 0, 358, 22); y += 6; int l = s.boat; bool m = l >= GameRules.MaxGear; T(Row(34, Cream), m ? "배 15레벨 (최고)" : "배 강화 " + l + " → " + (l + 1) + "레벨", 16, Ink, 0, 0, 358, 34);
-            Info("최대 내구도", max + (m ? "" : " → " + (max + 20))); Info("속도", 96 + 4 * l + "%" + (m ? "" : " → " + (100 + 4 * l) + "%")); Info("사고 피해 감소", 10 * (l / 5) + "%" + (m ? "" : " → " + 10 * ((l + 1) / 5) + "%")); Info("성공 확률", m ? "-" : Mathf.RoundToInt((float)g.UpChance(true) * 100) + "%"); Note(Warn(true));
+            Info("최대 내구도", max + (m ? "" : " → " + (max + 20))); Info("최고 속도", SeaOptions.TopSpeed(l) + "%" + (m ? "" : " → " + SeaOptions.TopSpeed(l + 1) + "%")); Info("사고 피해 감소", 10 * (l / 5) + "%" + (m ? "" : " → " + 10 * ((l + 1) / 5) + "%")); Info("성공 확률", m ? "-" : Mathf.RoundToInt((float)g.UpChance(true) * 100) + "%"); Note(Warn(true));
             int c = g.UpCost(true); Mark("boat", Wide(m ? "최고 레벨이에요" : "배 강화하기 · " + N(c) + "골드", !m && s.gold >= c, delegate { Hit(true); }));
         }
 

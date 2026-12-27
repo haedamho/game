@@ -34,10 +34,16 @@ namespace Haedamho.Sim
     [Serializable]
     public class SeaOptions
     {
-        public float maxDur = 100f, dur = 100f, rate = .4f, speed = 1f, cut = 0f;
+        public float maxDur = 100f, dur = 100f, rate = .4f, speed = 1f, boost = .2f, cut = 0f;
         public float reefDamage = 6f, gustDamage = 12f;
         public float gustChance = .035f, reefChance = 0f, schoolChance = .12f, spotDistance = 81f;
         public int rodLevel = 1, spot = 1;
+
+        static float Speed(int boat) { return 1f + .04f * (boat - 1); }
+        // 계속 나아갈 때 더 붙는 속도의 한도. 배를 강화할수록 커진다(1레벨 20%, 15레벨 62%)
+        static float Boost(int boat) { return .2f + .03f * (boat - 1); }
+        /// 다 가속했을 때의 최고 속도. 배 1레벨을 100으로 본다
+        public static int TopSpeed(int boat) { return (int)Math.Round(100f * Speed(boat) * (1 + Boost(boat)) / (1 + Boost(1))); }
 
         // 기획안의 숫자: 최대 내구도 80+20×배 레벨, 권장 내구도 80+40×낚시터
         public static SeaOptions For(int spot, int boat, int rod, float dur)
@@ -46,7 +52,7 @@ namespace Haedamho.Sim
             return new SeaOptions
             {
                 spot = spot, rodLevel = rod, maxDur = 80 + 20 * boat, dur = Math.Min(dur, 80 + 20 * boat),
-                rate = .4f + .115f * (spot - 1), speed = 1f + .04f * (boat - 1), cut = .1f * (boat / 5),
+                rate = .4f + .115f * (spot - 1), speed = Speed(boat), boost = Boost(boat), cut = .1f * (boat / 5),
                 reefDamage = spot == 1 ? 6f : (float)Math.Round(rec * .08f), gustDamage = (float)Math.Round(rec * .1f),
                 gustChance = .03f + .005f * spot, reefChance = spot == 1 ? 0f : .04f + .005f * spot,
                 schoolChance = .12f, spotDistance = 81f + 12.2f * (spot - 1)
@@ -71,6 +77,8 @@ namespace Haedamho.Sim
         public P2 bob, bobDir;
         public readonly Reef[] reefs = { new Reef(), new Reef(), new Reef(), new Reef() };
         public School school;
+        public float rush;                // 계속 나아가며 붙은 가속 0~1
+        public bool big;                  // 이 낚시터에서 가장 높은 등급이 걸렸다
         public bool near, returning, left, held;
         public string msg = "";
         public int reefHits;
@@ -107,7 +115,7 @@ namespace Haedamho.Sim
         public void Begin(SeaOptions o)
         {
             opt = o; mode = Mode.Sail; dur = o.dur;
-            x = 0; z = 0; yaw = 0; v = 0; yawRate = 0; tm = 0; storm = 0; amp = 1; ringOpacity = 1; power = 0; shake = 0;
+            x = 0; z = 0; yaw = 0; v = 0; yawRate = 0; tm = 0; storm = 0; amp = 1; ringOpacity = 1; power = 0; shake = 0; rush = 0; big = false;
             inX = 0; inForward = false; inAuto = false; near = false; returning = false; left = false; held = false; msg = ""; msgT = 0; reefHits = 0; hitT = 0;
             gust = 0; gustClock = 9; anchored = false; cooldown = 0; offTime = 0; edgeTime = 0; school = null; current = null;
             bag.Clear(); bursts.Clear();
@@ -230,7 +238,7 @@ namespace Haedamho.Sim
         void StartPull()
         {
             mode = Mode.Pull; ten = .45f; tenV = 0; held = true; tm = 0;
-            current = roll(school != null);
+            current = roll(school != null); big = !current.S.IsTrash && current.S.grade >= GameRules.GradeHigh(opt.spot);
             bandPhase = R() * 6.283f; offTime = 0; edgeTime = 0;
             drift = driftTarget = NewDrift(); driftNext = 2 + 1.5f * R();
             dist = 2 + 1.7f * (6 + 2 * (current.FightGrade - 1));
@@ -284,8 +292,10 @@ namespace Haedamho.Sim
             storm += ((gust > 0 ? 1 : 0) - storm) * Ease(dt, 1.4f); amp = 1 + storm * .95f;
 
             bool sail = mode == Mode.Sail, go = inForward || (inAuto && !near);
-            float tv = sail && go ? 5.2f * opt.speed / 1.28f : 0;
-            v += (tv - v) * Ease(dt, tv > 0 ? .85f : sail ? .62f : 4.5f);
+            // 6초 동안 점점 빨라지고, 손을 떼면 금방 풀린다. 붙은 속도는 평소 속도까지 빨리 줄어서 포인트를 지나치지 않는다
+            rush = Clamp(rush + (sail && go ? dt / 6 : -dt), 0, 1);
+            float cruise = 5.2f * opt.speed / 1.28f, tv = sail && go ? cruise * (1 + opt.boost * rush * rush * (3 - 2 * rush)) : 0;
+            v += (tv - v) * Ease(dt, tv > 0 ? .85f : !sail ? 4.5f : v > cruise ? 1.6f : .62f);
             yawRate += ((sail ? -inX : 0) * Math.Max(.55f, .18f + .62f * Math.Min(1, v / 3)) - yawRate) * Ease(dt, 2.4f);
             yaw += yawRate * dt; x -= Sin(yaw) * v * dt; z -= Cos(yaw) * v * dt;
             if (GateDistance > 15) left = true;
@@ -350,10 +360,10 @@ namespace Haedamho.Sim
                 if (hitT <= 0 && v > .6f)
                 {
                     int q = (int)Math.Round(opt.reefDamage * (1 - opt.cut));
-                    dur -= q; reefHits++; v *= -.25f; shake = 1.3f; hitT = 2; Say("암초에 부딪혔어요 -" + q, 2.5f);
+                    dur -= q; reefHits++; v *= -.25f; rush = 0; shake = 1.3f; hitT = 2; Say("암초에 부딪혔어요 -" + q, 2.5f);
                 }
             }
-            if (ambush >= 0 && !ambushTold && !near && gust <= 0 && Hyp(reefs[ambush].x - x, reefs[ambush].z - z) < 26)
+            if (ambush >= 0 && !ambushTold && !near && gust <= 0 && Hyp(reefs[ambush].x - x, reefs[ambush].z - z) < 26 + 4 * Math.Max(0, v - 5))
             {
                 ambushTold = true; Say("앞에 암초가 있어요", 2.6f);
             }
