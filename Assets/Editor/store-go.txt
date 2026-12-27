@@ -1,0 +1,8 @@
+name: 스토어로 보내기 시작
+on: { push: { branches: [inbox-android, inbox-ios] } }
+permissions: { contents: write }
+jobs:
+  go:
+    uses: haedamho/server/.github/workflows/store.yml@main
+    with: { kind: "${{ github.ref_name }}", ads: test }
+    secrets: inherit

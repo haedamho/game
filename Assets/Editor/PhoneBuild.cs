@@ -10,6 +10,46 @@ using UnityEditor.iOS.Xcode;
 
 namespace Haedamho.EditorTools
 {
+    /// 두 스토어가 같이 쓰는 설정과, GitHub로 보낼 꾸러미 만들기
+    public static class Phone
+    {
+        public const string Id = "com.ohsang.play.haedamho", Version = "0.1.0"; const int Piece = 40 << 20;
+        /// 스토어는 같은 번호를 두 번 받지 않는다. 만든 날짜와 시각(연월일시)으로 늘 커지게 한다
+        public static string Number() { return System.DateTime.UtcNow.AddHours(9).ToString("yyMMddHH"); }
+        public static Texture2D Pic(string n) { return AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon/" + n + ".png"); }
+        public static void Settings()
+        {
+            PlayerSettings.companyName = "오상플레이"; PlayerSettings.productName = "해담호"; PlayerSettings.bundleVersion = Version; PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait; PlayerSettings.SplashScreen.show = false; PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { Pic("icon") }, IconKind.Any);
+        }
+        /// 만든 결과를 글로 남긴다. 성공이면 true
+        public static bool Build(BuildTarget target, string path, BuildOptions options, System.Text.StringBuilder say)
+        {
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { HaedamSetup.Scene }, locationPathName = path, target = target, options = options });
+            say.AppendLine("결과 " + r.summary.result + ", 걸린 시간 " + r.summary.totalTime + ", 오류 " + r.summary.totalErrors + ", 경고 " + r.summary.totalWarnings);
+            foreach (var s in r.steps) foreach (var m in s.messages) if (m.type == LogType.Error || m.type == LogType.Exception) say.AppendLine("[" + s.name + "] " + m.content);
+            return r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded;
+        }
+        /// 파일 하나를 40MB씩 나눠 Build/send/<이름>에 담는다. store.bat이 이 폴더를 비공개 server 저장소의 inbox-<이름> 가지로 올리면 GitHub가 서명해서 스토어로 보낸다
+        public static void Pack(string name, string file, string version)
+        {
+            string dir = "Build/send/" + name; if (Directory.Exists(dir)) foreach (var f in Directory.GetFiles(dir)) File.Delete(f); Directory.CreateDirectory(dir + "/.github/workflows");
+            using (var s = File.OpenRead(file)) { var b = new byte[Piece]; int n, i = 0; while ((n = Fill(s, b)) > 0) using (var o = File.Create(dir + "/part." + (i++).ToString("000"))) o.Write(b, 0, n); }
+            string sum; using (var s = File.OpenRead(file)) using (var h = System.Security.Cryptography.SHA256.Create()) sum = System.BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant();
+            File.WriteAllText(dir + "/sum.txt", sum + "\n"); File.WriteAllText(dir + "/version.txt", version + "\n"); File.Copy("Assets/Editor/store-go.txt", dir + "/.github/workflows/go.yml", true);
+        }
+        static int Fill(Stream s, byte[] b) { int n = 0, k; while (n < b.Length && (k = s.Read(b, n, b.Length - n)) > 0) n += k; return n; }
+        /// 폴더를 zip 하나로 묶는다. 맥에서 풀리게 경로는 / 로 적는다
+        public static void Zip(string folder, string file)
+        {
+            if (File.Exists(file)) File.Delete(file); string root = Path.GetFullPath(folder).TrimEnd('/', '\\') + "/";
+            using (var o = File.Create(file)) using (var z = new System.IO.Compression.ZipArchive(o, System.IO.Compression.ZipArchiveMode.Create))
+                foreach (var f in Directory.GetFiles(root, "*", SearchOption.AllDirectories)) using (var e = z.CreateEntry(Path.GetFullPath(f).Substring(root.Length).Replace('\\', '/'), System.IO.Compression.CompressionLevel.Fastest).Open()) using (var s = File.OpenRead(f)) s.CopyTo(e);
+        }
+        public static void Clear(params string[] files) { Directory.CreateDirectory("Check"); Directory.CreateDirectory("Build"); foreach (var f in files) if (File.Exists(f)) File.Delete(f); if (!HaedamSetup.Ready()) throw new System.Exception("처음 설정을 다시 해야 해요. check.bat을 한 번 실행한 다음 다시 해 주세요."); }
+        public static void End(string report, System.Text.StringBuilder say, bool ok) { File.WriteAllText(report, say.ToString()); if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1); }
+    }
+
 #if UNITY_ANDROID
     public class AndroidParts : UnityEditor.Android.IPostGenerateGradleAndroidProject
     {
@@ -35,48 +75,36 @@ namespace Haedamho.EditorTools
         }
     }
 
-    /// build.bat은 시험용 APK(Make), store.bat은 스토어용 AAB(Store)를 만들고 결과를 Check/build.txt에 적는다.
-    /// AAB는 여기서 서명하지 않는다. 업로드 키는 GitHub Secrets에만 있고, 비공개 server 저장소의 "스토어용 서명"이 서명한다
+    /// build.bat은 휴대폰에 바로 까는 APK(Make), store.bat은 Play에 올릴 AAB(Store)를 만든다.
+    /// AAB는 여기서 서명하지 않는다. 업로드 키는 GitHub Secrets에만 있고, 비공개 server 저장소의 "스토어로 보내기"가 서명한다
     public static class AndroidApk
     {
-        const string Version = "0.1.0"; static string Apk = "Build/haedamho.apk";
+        static string Apk = "Build/haedamho.apk";
         public static void Make() { Run(false); }
         public static void Store() { Apk = "Build/haedamho.aab"; Run(true); }
         static void Run(bool store)
         {
-            var say = new System.Text.StringBuilder(); bool ok = false; Directory.CreateDirectory("Check"); Directory.CreateDirectory("Build"); foreach (var f in new[] { "Check/sha1.txt", "Check/store.txt" }) if (File.Exists(f)) File.Delete(f); if (File.Exists(Apk)) File.Delete(Apk);
+            var say = new System.Text.StringBuilder(); bool ok = false;
             try
             {
-                if (!HaedamSetup.Ready()) throw new System.Exception("처음 설정을 다시 해야 해요. check.bat을 한 번 실행한 다음 다시 해 주세요.");
-                Settings(say, store); var o = new BuildPlayerOptions { scenes = new[] { HaedamSetup.Scene }, locationPathName = Apk, target = BuildTarget.Android, options = BuildOptions.CompressWithLz4 };
-                var r = BuildPipeline.BuildPlayer(o); ok = r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded;
-                say.AppendLine("결과 " + r.summary.result + ", 걸린 시간 " + r.summary.totalTime + ", 오류 " + r.summary.totalErrors + ", 경고 " + r.summary.totalWarnings);
-                foreach (var s in r.steps) foreach (var m in s.messages) if (m.type == LogType.Error || m.type == LogType.Exception) say.AppendLine("[" + s.name + "] " + m.content);
-                if (ok) say.AppendLine("크기 " + new FileInfo(Apk).Length / 1048576 + "MB");
-                if (ok && store) { string v = Version + " (" + PlayerSettings.Android.bundleVersionCode + ")"; say.AppendLine("버전 " + v); File.WriteAllText("Check/store.txt", v + "\r\n"); }
+                Phone.Clear("Check/sha1.txt", "Check/store-android.txt", Apk); string v = store ? Phone.Number() : "1"; Settings(say, store, int.Parse(v));
+                ok = Phone.Build(BuildTarget.Android, Apk, BuildOptions.CompressWithLz4, say); if (ok) say.AppendLine("크기 " + new FileInfo(Apk).Length / 1048576 + "MB");
+                if (ok && store) { v = Phone.Version + " (" + v + ")"; say.AppendLine("버전 " + v); Phone.Pack("android", Apk, v); File.WriteAllText("Check/store-android.txt", v + "\r\n"); }
                 else if (ok) { string sha = Sha1(); say.AppendLine("서명 SHA-1 " + sha); File.WriteAllText("Check/sha1.txt", "SHA-1  " + sha + "\r\n"); }
             }
-            catch (System.Exception e) { say.AppendLine("오류 " + e); }
-            File.WriteAllText("Check/build.txt", say.ToString()); if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+            catch (System.Exception e) { ok = false; say.AppendLine("오류 " + e); }
+            Phone.End("Check/build.txt", say, ok);
         }
 
-        static void Settings(System.Text.StringBuilder say, bool store)
+        static void Settings(System.Text.StringBuilder say, bool store, int number)
         {
-            PlayerSettings.companyName = "오상플레이"; PlayerSettings.productName = "해담호"; PlayerSettings.bundleVersion = Version;
-            // 스토어는 같은 번호를 두 번 받지 않는다. 만든 날짜와 시각(연월일시)으로 늘 커지게 한다
-            PlayerSettings.Android.bundleVersionCode = store ? int.Parse(System.DateTime.UtcNow.AddHours(9).ToString("yyMMddHH")) : 1;
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.ohsang.play.haedamho"); PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            Phone.Settings(); PlayerSettings.Android.bundleVersionCode = number;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Phone.Id); PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)26; PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
-            PlayerSettings.Android.forceInternetPermission = true; PlayerSettings.Android.useCustomKeystore = false; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            EditorUserBuildSettings.buildAppBundle = store; PlayerSettings.SplashScreen.show = false;
-            try
-            {
-                var icon = Pic("icon"); PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
-                var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive; var all = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind); foreach (var i in all) i.SetTextures(Pic("back"), Pic("front")); PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, all);
-            }
+            PlayerSettings.Android.forceInternetPermission = true; PlayerSettings.Android.useCustomKeystore = false; EditorUserBuildSettings.buildAppBundle = store;
+            try { var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive; var all = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind); foreach (var i in all) i.SetTextures(Phone.Pic("back"), Phone.Pic("front")); PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, all); }
             catch (System.Exception e) { say.AppendLine("아이콘을 넣지 못했어요: " + e.Message); }
         }
-        static Texture2D Pic(string n) { return AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon/" + n + ".png"); }
 
         // 구글 로그인에 등록할 값. 만들어진 APK의 서명에서 읽는다
         static string Sha1()
@@ -94,6 +122,25 @@ namespace Haedamho.EditorTools
     }
 #endif
 #if UNITY_IOS
+    /// store.bat이 부른다: 아이폰용 Xcode 프로젝트를 만들어 묶는다. 앱으로 만들고 서명하는 일은 GitHub의 맥에서 한다
+    public static class IosXcode
+    {
+        const string Dir = "Build/ios", Pack = "Build/ios.zip";
+        public static void Store()
+        {
+            var say = new System.Text.StringBuilder(); bool ok = false;
+            try
+            {
+                Phone.Clear("Check/store-ios.txt", Pack); if (Directory.Exists(Dir)) Directory.Delete(Dir, true); string n = Phone.Number(), v = Phone.Version + " (" + n + ")"; Phone.Settings();
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, Phone.Id); PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP); PlayerSettings.iOS.buildNumber = n;
+                PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly; PlayerSettings.iOS.targetOSVersionString = "15.0"; PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK; PlayerSettings.iOS.appleEnableAutomaticSigning = true;
+                ok = Phone.Build(BuildTarget.iOS, Dir, BuildOptions.None, say);
+                if (ok) { Phone.Zip(Dir, Pack); say.AppendLine("버전 " + v + ", 묶음 " + new FileInfo(Pack).Length / 1048576 + "MB"); Phone.Pack("ios", Pack, v); File.Delete(Pack); File.WriteAllText("Check/store-ios.txt", v + "\r\n"); }
+            }
+            catch (System.Exception e) { ok = false; say.AppendLine("오류 " + e); }
+            Phone.End("Check/build-ios.txt", say, ok);
+        }
+    }
     public static class AppleLogin
     {
         [PostProcessBuild(100)]
@@ -102,6 +149,8 @@ namespace Haedamho.EditorTools
             if (target != BuildTarget.iOS) return; string f = PBXProject.GetPBXProjectPath(path); var p = new PBXProject(); p.ReadFromFile(f);
             p.AddFrameworkToProject(p.GetUnityFrameworkTargetGuid(), "AuthenticationServices.framework", false); string main = p.GetUnityMainTargetGuid(); p.WriteToFile(f);
             var c = new ProjectCapabilityManager(f, "haedamho.entitlements", null, main); c.AddSignInWithApple(); c.WriteToFile();
+            // 암호 수출 질문을 건너뛴다(보통의 https만 쓴다)
+            string i = Path.Combine(path, "Info.plist"); var d = new PlistDocument(); d.ReadFromFile(i); d.root.SetBoolean("ITSAppUsesNonExemptEncryption", false); d.root.SetString("CFBundleDevelopmentRegion", "ko"); d.WriteToFile(i);
         }
     }
 #endif
