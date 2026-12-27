@@ -95,16 +95,23 @@ namespace Haedamho.Sim
         /// 잡은 것을 챙긴다. 오른 레벨 수를 돌려준다.
         public int Take(Fish f)
         {
-            s.bag.Insert(0, f); tripList.Add(f); s.xp += XpOf(f); if (s.dex[f.n] > 0 && s.dex[f.n] < f.l) s.dex[f.n] = f.l;
-            int l0 = s.lv, p0 = SpotOf(l0);
+            s.bag.Insert(0, f); tripList.Add(f); if (s.dex[f.n] > 0 && s.dex[f.n] < f.l) s.dex[f.n] = f.l;
+            Track.E("catch", "g" + (f.S.IsTrash ? 0 : f.S.grade), "b" + usedBait, s.spot); return Gain(XpOf(f));
+        }
+        /// 경험치를 더하고 오른 레벨 수를 돌려준다
+        int Gain(double xp)
+        {
+            s.xp += xp; int l0 = s.lv, p0 = SpotOf(l0);
             while (s.lv < MaxLevel && s.xp >= Need(s.lv)) { s.xp -= Need(s.lv); s.lv++; }
             if (s.lv >= MaxLevel) s.xp = Math.Min(s.xp, Need(MaxLevel));
             int p = SpotOf(s.lv); if (p > p0) { s.newSpot = p; announce = p; questsOpened = l0 < 5; }
             for (int l = l0 + 1; l <= s.lv; l++) Track.E("level", l.ToString());
-            Track.E("catch", "g" + (f.S.IsTrash ? 0 : f.S.grade), "b" + usedBait, s.spot); return s.lv - l0;
+            return s.lv - l0;
         }
-        /// 놓아주기: 소지품에서만 뺀다. 경험치와 의뢰에는 잡은 것으로 남는다
-        public bool Free(Fish f) { return s.bag.Remove(f); }
+        /// 놓아주면 더 받는 경험치: 잡았을 때의 30%. 쓰레기는 없다
+        public double FreeXp(Fish f) { return f.S.IsTrash ? 0 : Math.Max(1, Math.Floor(XpOf(f) * .3)); }
+        /// 놓아주기: 소지품에서 빼고 경험치를 더 준다. 의뢰에는 잡은 것으로 남는다. 오른 레벨 수, 없으면 -1
+        public int Free(Fish f) { return s.bag.Remove(f) ? Gain(FreeXp(f)) : -1; }
 
         /// 마을에서 알려 줄 새 낚시터(0이면 없음)
         public int announce; public bool questsOpened;

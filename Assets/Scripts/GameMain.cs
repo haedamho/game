@@ -69,7 +69,7 @@ namespace Haedamho
             hud = new GameObject("바다 글자").AddComponent<Hud>(); hud.transform.SetParent(transform, false); hud.Build(sim, rules);
             hud.press = delegate { sim.Press(); }; hud.release = delegate { sim.Release(); }; hud.home = delegate { sim.ToggleReturn(); }; hud.enter = delegate { sim.Enter(); };
             hud.next = delegate { sim.Next(); }; hud.auto = delegate { auto = !auto; }; hud.menu = delegate { sim.Release(); ui.OpenMenu(); };
-            hud.free = delegate { var f = sim.current; if (f == null || !rules.Free(f)) return; bool junk = f.S.IsTrash; sim.Next(); Sfx.Play("plop", .8f); hud.flash = junk ? "버렸어요" : GameRules.Josa(f.S.name, "을", "를") + " 놓아줬어요"; hud.flashT = 1.8f; Save(); };
+            hud.free = delegate { var f = sim.current; if (f == null) return; bool junk = f.S.IsTrash; int xp = (int)rules.FreeXp(f), up = rules.Free(f); if (up < 0) return; sim.Next(); Sfx.Play("plop", .8f); if (up > 0) { hud.levelT = 3.4f; Sfx.Play("level", .8f); } hud.flash = junk ? "버렸어요" : GameRules.Josa(f.S.name, "을", "를") + " 놓아줬어요 · 경험치 +" + xp; hud.flashT = 2; Save(); };
             hud.register = delegate { if (sim.current != null && rules.Register(sim.current.n, sim.current) == 0) { hud.registered = true; Sfx.Play("stamp", .8f); Save(); } };
             hud.keep = delegate { Ads.Show("keep", delegate(bool ok) { if (!ok || rules.AdKeep() == 0) return; hud.sunkKept = true; Sfx.Play("good", .7f); Store.Save(rules.s); }, delegate(string t) { ui.Toast(t, 2.8f); }); };
             hud.sunkOk = delegate { if (Ads.Busy) return; rules.LeaveSunk(); ui.Fade(delegate { ToTown(""); }); };

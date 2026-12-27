@@ -13,7 +13,7 @@ namespace Haedamho.EditorTools
     /// 두 스토어가 같이 쓰는 설정과, GitHub로 보낼 꾸러미 만들기
     public static class Phone
     {
-        public const string Id = "com.ohsang.play.haedamho", Version = "0.1.0"; const int Piece = 40 << 20;
+        public const string Id = "com.ohsang.play.haedamho", Version = "1.0.0"; const int Piece = 40 << 20;
         /// 스토어는 같은 번호를 두 번 받지 않는다. 연월일시와 10분 자리(261228004 = 12월 28일 00시 40분대)로 만들고, 10분 안에 또 만들면 지난 번호보다 1 크게 한다
         public static string Number()
         {

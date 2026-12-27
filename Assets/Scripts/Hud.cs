@@ -63,7 +63,7 @@ namespace Haedamho
             bigR = Panel("대어", root, new Vector2(.5f, 1), 0, -240, 216, 76, Gold, 24); bigR.pivot = new Vector2(.5f, .5f); big = bigR.gameObject; bigT = Label(big.transform, "대어!", 40, new Color32(150, 30, 20, 255), TextAnchor.MiddleCenter, 0, 0, 216, 76);
             warn = Panel("돌풍", root, new Vector2(.5f, 1), 0, -200, 270, 74, Dark, 16).gameObject; warnT = Label(warn.transform, "", 22, Color.white, TextAnchor.MiddleCenter, 0, 32, 270, 34);
             Label(warn.transform, "제때 닻을 내리면 피해가 절반이에요", 13, Color.white, TextAnchor.MiddleCenter, 0, 10, 270, 20);
-            msg = Panel("알림", root, new Vector2(.5f, 1), 0, -206, 270, 44, new Color32(7, 20, 28, 244)).gameObject; msgT = Label(msg.transform, "", 16, Color.white, TextAnchor.MiddleCenter, 0, 0, 270, 44);
+            msg = Panel("알림", root, new Vector2(.5f, 1), 0, -206, 320, 44, new Color32(7, 20, 28, 244)).gameObject; msgT = Label(msg.transform, "", 16, Color.white, TextAnchor.MiddleCenter, 0, 0, 320, 44);
             tip = Panel("도움말", root, new Vector2(.5f, 0), 0, 196, 320, 34, new Color32(7, 20, 28, 218), 10).gameObject; tipT = Label(tip.transform, "", 13, Color.white, TextAnchor.MiddleCenter, 0, 0, 320, 34);
 
             // 아래: 조이스틱, 자동 전진, 큰 버튼
@@ -123,7 +123,7 @@ namespace Haedamho
             bool bg = s.mode == Mode.Pull && s.big && s.tm < 1.8f; Show(big, bg); if (bg) bigR.localScale = Vector3.one * (s.tm < .12f ? .5f + s.tm / .12f * .7f : 1 + .2f * Mathf.Exp(-(s.tm - .12f) * 9) + .03f * Mathf.Sin(s.tm * 14));
              Show(warn, w); if (w) Set(warnT, "돌풍 " + Mathf.Max(1, Mathf.CeilToInt(3 - s.gustClock)) + "초 전");
             string ms = s.msg != "" ? s.msg : flashT > 0 ? flash : ""; Show(msg, play && !w && ms != "" && levelT <= 0); if (ms != "") Set(msgT, ms);
-            Show(lvl, caught && levelT > 0); if (levelT > 0) Set(lvlT, g.s.lv + "레벨이 됐어요!");
+            Show(lvl, (caught || sail) && levelT > 0); if (levelT > 0) Set(lvlT, g.s.lv + "레벨이 됐어요!");
             string t = !play || w ? "" : sail ? (s.near && s.school != null ? "물고기 떼예요! " + s.school.n + "마리까지 금방 물어요" : "")
                 : s.mode == Mode.Aim ? "손을 떼면 날아가요" : s.mode == Mode.Wait ? "찌가 가라앉을 때까지 기다리세요" : s.mode == Mode.Pull ? "누르면 오른쪽, 떼면 왼쪽 · 초록 칸을 따라가세요" : "";
             bool aim = s.mode == Mode.Aim; bool tp = !tut && t != "" && !(s.CanEnter && !s.near) && !s.AtPoint; Show(tip, tp); Set(tipT, t); if (tp) { var tr = (RectTransform)tip.transform; tr.sizeDelta = new Vector2(tipT.preferredWidth + 30, 34); tipT.rectTransform.sizeDelta = tr.sizeDelta; } Show(gauge, aim); if (aim) powFill.sizeDelta = new Vector2(10, 102 * s.power);
@@ -138,7 +138,7 @@ namespace Haedamho
                 bool has = g.s.dex[f.n] > 0; Show(regB, !has && !registered); Set(cXp, "+" + ((int)g.XpOf(f)).ToString("#,0")); double nd = GameRules.Need(g.s.lv); Set(cLv, "Lv." + g.s.lv); cBar.sizeDelta = new Vector2(Mathf.Max(8, 264 * Mathf.Clamp01((float)(g.s.xp / nd))), 8);
                 int us; double p = g.SellSum(new[] { f }, out us); Set(cPay, registered ? "도감에 넣었어요" : p.ToString("#,0") + (us > 0 ? " (이벤트 2배)" : "")); Set(cDex, registered ? "방금 등록했어요" : has ? "등록했어요" : "아직 없어요"); Set(cQuest, g.QuestLine(f));
                 // 보관하기가 기본. 튜토리얼이거나 도감에 넣어서 남은 물고기가 없으면 큰 단추 하나만 둔다
-                bool fr = !tut && !registered; Show(freeB, fr); float nw = fr ? 200 : 318; nextR.sizeDelta = new Vector2(nw, 52); nextT.rectTransform.sizeDelta = new Vector2(nw, 52); Set(nextT, registered ? "계속 낚시" : "보관하기"); Set(freeT, asked == f ? "정말요?" : b.IsTrash ? "버리기" : "놓아주기");
+                bool fr = !tut && !registered; Show(freeB, fr); float nw = fr ? 200 : 318; nextR.sizeDelta = new Vector2(nw, 52); nextT.rectTransform.sizeDelta = new Vector2(nw, 52); Set(nextT, registered ? "계속 낚시" : "보관하기"); Set(freeT, asked == f ? "정말요?" : b.IsTrash ? "버리기" : "놓아주기\n경험치 +" + (int)g.FreeXp(f));
             }
             Show(end, over && s.tm > .8f);
             // 광고로 물고기를 지킬 수 있으면 창을 키워 단추 자리를 만든다
