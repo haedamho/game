@@ -113,13 +113,13 @@ namespace Haedamho
             s.dur = .3f; yield return new WaitForSecondsRealtime(2.5f); yield return Snap("침몰"); yield return Watch("지키기", ""); yield return Snap("침몰 뒤 물고기 지킴"); Line("   물고기 " + b0 + " → " + R.s.bag.Count + "마리");
 
             // 속도
-            s.Begin(SeaOptions.For(1, 1, 1, 100)); GameMain.Me.View.Snap(); Application.targetFrameRate = -1; bool low = GameMain.Me.View.Low;
+            s.Begin(SeaOptions.For(1, 1, 1, 100)); GameMain.Me.View.Snap(); GameMain.Me.hold = true; Application.targetFrameRate = -1; bool low = GameMain.Me.View.Low;
             foreach (bool l in new[] { false, true, false, true })
             {
                 GameMain.Me.View.Low = l; yield return new WaitForSecondsRealtime(3); int f0 = Time.frameCount; float t0 = Time.realtimeSinceStartup; yield return new WaitForSecondsRealtime(4);
                 Line("PC 속도(화질 " + (l ? "가볍게" : "높게") + "): 초당 " + ((Time.frameCount - f0) / (Time.realtimeSinceStartup - t0)).ToString("0") + "장");
             }
-            GameMain.Me.View.Low = low; Application.targetFrameRate = 60;
+            GameMain.Me.View.Low = low; Application.targetFrameRate = GameMain.Me.Heat.Rate; GameMain.Me.hold = false;
             var sb = new StringBuilder("난 소리:"); foreach (var e in Sfx.Played) sb.Append(" " + e.Key + "x" + e.Value); Line(sb.ToString()); Line("없는 소리 파일: " + (Sfx.Missing.Count == 0 ? "없음" : string.Join(", ", Sfx.Missing.ToArray())));
             Line(""); Line("오류와 경고 " + logs.Count + "종류"); foreach (var e in logs) Line("- " + e.Value + "번 " + e.Key);
             File.WriteAllText(Dir + "report.txt", report.ToString(), Encoding.UTF8); File.WriteAllText(Dir + "done.txt", "끝");
@@ -199,7 +199,7 @@ namespace Haedamho
         {
             yield return null; yield return new WaitForEndOfFrame();
             string file = (++shot).ToString("00") + ".png"; ScreenCapture.CaptureScreenshot(Dir + file);
-            Line(file + " " + name + " | " + (GameMain.Me.InTown ? "마을 " + GameMain.Me.Ui.place : s.mode.ToString()) + ", 초당 " + GameMain.Me.Fps.ToString("0") + "장"); Layout();
+            Line(file + " " + name + " | " + (GameMain.Me.InTown ? "마을 " + GameMain.Me.Ui.place : s.mode.ToString()) + ", 초당 " + GameMain.Me.Fps.ToString("0") + "장(최대 " + GameMain.Me.Heat.Rate + ")"); Layout();
             yield return null; yield return null;
         }
 

@@ -16,7 +16,10 @@ namespace Haedamho
         public TownUi Ui { get { return ui; } }
         public GameRules Rules { get { return rules; } }
         public bool InTown { get { return inTown; } }
+        public Power Heat { get { return power; } }
         public bool bot; public float botX; public float Fps { get { return fps; } }
+        /// 자동 점검이 속도를 잴 때 화질과 장수를 직접 정한다
+        public bool hold;
 
         GameRules rules;
         SeaSim sim;
@@ -29,6 +32,7 @@ namespace Haedamho
         Cloud cloud; public Cloud Account { get { return cloud; } } [System.NonSerialized] public PcServer Pc;
         public Tutorial Tutor { get { return tutor; } }
         bool auto, picked, keyHeld, inTown = true, ended;
+        readonly Power power = new Power(); bool lowPick;   // 고른 화질. 뜨거우면 고른 것과 상관없이 가볍게 그린다
         float fps = 60, slow, still, clock, townTick, trip;
 
         // 어느 장면에서 재생을 눌러도 게임이 시작된다
@@ -43,7 +47,7 @@ namespace Haedamho
             check = UnityEditor.SessionState.GetBool(AutoCheck.Key, false);
 #endif
             Store.Off = check;
-            Application.targetFrameRate = 60; QualitySettings.vSyncCount = 0; Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            QualitySettings.vSyncCount = 0; Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Shader.SetGlobalFloat("_HExposure", 1);
 
             foreach (var c in Camera.allCameras) c.gameObject.SetActive(false);
@@ -55,10 +59,10 @@ namespace Haedamho
             if (check) data = new SaveData();
 #endif
             rules = new GameRules(data, new System.Random(), delegate { return DateTime.Now; }); rules.Resume(); rules.TownTick();
-            if (!check) { var st = Stats.Begin(gameObject, rules); if (st != null) { st.low = delegate { return view.Low; }; st.fps = delegate { return fps; }; } }
+            if (!check) { var st = Stats.Begin(gameObject, rules); if (st != null) { st.low = delegate { return view.Low; }; st.fps = delegate { return inTown || ui.DexOpen ? 0 : fps; }; } }
             sim = new SeaSim(Environment.TickCount); sim.roll = delegate(bool sch) { return sim.tut ? rules.TrialRoll() : rules.Roll(sch); }; sim.onCast = delegate { rules.UseBait(); }; sim.onCatch = Caught; sim.Begin(rules.Sea());
             view = new GameObject("바다 장면").AddComponent<SeaView>(); view.transform.SetParent(transform, false); view.cam = cam;
-            picked = PlayerPrefs.HasKey("low"); view.Low = PlayerPrefs.GetInt("low", 0) == 1; view.Build(sim);
+            picked = PlayerPrefs.HasKey("low"); view.Low = lowPick = PlayerPrefs.GetInt("low", 0) == 1; power.Set(view.Low, true); view.Build(sim);
             town = new GameObject("마을 장면").AddComponent<TownView>(); town.transform.SetParent(transform, false); town.cam = cam; town.Build();
 
             var au = new GameObject("소리"); au.transform.SetParent(transform, false); au.AddComponent<Sfx>(); sound = new SeaSound(sim);
@@ -69,10 +73,10 @@ namespace Haedamho
             hud.register = delegate { if (sim.current != null && rules.Register(sim.current.n, sim.current) == 0) { hud.registered = true; Sfx.Play("stamp", .8f); Save(); } };
             hud.keep = delegate { Ads.Show("keep", delegate(bool ok) { if (!ok || rules.AdKeep() == 0) return; hud.sunkKept = true; Sfx.Play("good", .7f); Store.Save(rules.s); }, delegate(string t) { ui.Toast(t, 2.8f); }); };
             hud.sunkOk = delegate { if (Ads.Busy) return; rules.LeaveSunk(); ui.Fade(delegate { ToTown(""); }); };
-            Action swap = delegate { picked = true; view.Low = !view.Low; PlayerPrefs.SetInt("low", view.Low ? 1 : 0); PlayerPrefs.Save(); };
+            Action swap = delegate { picked = true; lowPick = !lowPick; PlayerPrefs.SetInt("low", lowPick ? 1 : 0); PlayerPrefs.Save(); };
 
             ui = new GameObject("마을 글자").AddComponent<TownUi>(); ui.transform.SetParent(transform, false); ui.Build(rules, town);
-            ui.save = Save; ui.depart = delegate { ui.Fade(ToSea); }; ui.go = GoPlace; ui.quality = swap; ui.qualityName = delegate { return (view.Low ? "가볍게" : "높게") + " 초당 " + Mathf.RoundToInt(fps) + "장"; };
+            ui.save = Save; ui.depart = delegate { ui.Fade(ToSea); }; ui.go = GoPlace; ui.quality = swap; ui.qualityName = delegate { return (lowPick ? "가볍게" : "높게") + (power.Hot && !lowPick ? " 뜨거워서 낮춤" : " 초당 " + Mathf.RoundToInt(fps) + "장"); };
             tutor = new GameObject("튜토리얼 글자").AddComponent<Tutorial>(); tutor.transform.SetParent(transform, false); tutor.inTown = delegate { return inTown; }; tutor.busy = delegate { return ui.Fading || ended && !inTown; }; tutor.save = Save; tutor.Build(rules, sim, ui);
             tutor.leaveSea = delegate { ended = true; ui.Fade(delegate { rules.s.dur = sim.dur; rules.Resume(); ToTown("튜토리얼을 건너뛰었어요"); }); }; ui.onSell = tutor.Sold; ui.onPut = tutor.PutIn; ui.onForge = tutor.Forged;
             Ads.player = null; Ads.ready = null; if (Application.isEditor) TestAd.Use(transform); else PhoneAds.Use(transform);
@@ -121,8 +125,9 @@ namespace Haedamho
 
             if (raw > 0) fps += (1 / raw - fps) * .05f;
             // 화질을 직접 고르지 않았고 오래 느리면 가벼운 화질로 바꾼다
-            still += raw; slow = fps < 40 && still > 3 ? slow + raw : 0;
-            if (!bot && !picked && !view.Low && slow > 3) view.Low = true;
+            still += raw; slow = fps < power.Rate * .67f && still > 3 ? slow + raw : 0;
+            if (!bot && !picked && !lowPick && slow > 3) lowPick = true;
+            if (!hold) { power.Tick(raw); bool lo = lowPick || power.Hot; if (view.Low != lo) view.Low = lo; int was = power.Rate; power.Set(lo, inTown || ui.DexOpen); if (power.Rate != was) { fps = power.Rate; still = slow = 0; } }
         }
 
         void TownStep(float dt)
@@ -161,6 +166,8 @@ namespace Haedamho
             sound.Tick(dt, ui.DexOpen); Sfx.Hold("music", 0, 1, true); Sfx.Hold("under", 0); Sfx.Hold("fire", 0);
             hud.Refresh(auto, fps, view.Low);
         }
+
+        void OnDestroy() { if (me == this) power.Restore(); }
 
         static string Bag(int n) { return n == 0 ? "0" : Track.Band(n, 1, 3, 6, 11); }
 

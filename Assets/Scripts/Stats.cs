@@ -62,7 +62,8 @@ namespace Haedamho
             float dt = Mathf.Min(.5f, Time.unscaledDeltaTime); used += dt;
             if (g.s.tut != tut) { tut = g.s.tut; Track.E("tut", tut.ToString()); }
             // 하루 한 번, 1분 놀고 난 뒤의 속도를 적는다
-            if (daily && fps != null) { play += dt; if (play > 60) { daily = false; float f = fps(); Track.E("st_fps", f < 30 ? "lt30" : f < 45 ? "30-44" : f < 55 ? "45-54" : "55+", low != null && low() ? "low" : "high"); } }
+            // 바다에서만 잰다(마을과 메뉴는 일부러 30장으로 그린다)
+            if (daily && fps != null) { play += dt; float f = play > 60 ? fps() : 0; if (f > 0) { daily = false; Track.E("st_fps", f < 28 ? "lt30" : f < 45 ? "30-44" : f < 55 ? "45-54" : "55+", low != null && low() ? "low" : "high"); } }
             wait -= dt; if (wait <= 0 && sending == 0 && list.Count > 0) StartCoroutine(Send());
         }
 
