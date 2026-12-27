@@ -15,7 +15,7 @@ Shader "Haedam/Sky"
             struct v2f { float4 pos : SV_POSITION; float3 d : TEXCOORD0; };
             v2f vert(float4 vertex : POSITION)
             {
-                v2f o; o.d = Flip(vertex.xyz); o.pos = UnityObjectToClipPos(float4(vertex.xyz, 1.0)); return o;
+                v2f o; o.d = Flip(vertex.xyz); o.pos = mul(UNITY_MATRIX_VP, float4(vertex.xyz + _WorldSpaceCameraPos, 1.0)); return o; // 하늘은 늘 카메라가 가운데
             }
             float4 frag(v2f i) : SV_Target
             {

@@ -13,7 +13,8 @@ Shader "Haedam/Deep"
             #pragma fragment frag
             #include "HaedamCommon.cginc"
             struct v2f { float4 pos : SV_POSITION; float3 d : TEXCOORD0; };
-            v2f vert(float4 vertex : POSITION) { v2f o; o.d = Flip(vertex.xyz); o.pos = UnityObjectToClipPos(float4(vertex.xyz, 1.0)); return o; }
+            // 물체의 위치값은 쓰지 않는다. 웹에서는 셰이더가 바뀌는 순간 앞 물체의 위치가 그대로 남는 일이 있다. 이 공은 늘 원점에 있다
+            v2f vert(float4 vertex : POSITION) { v2f o; o.d = Flip(vertex.xyz); o.pos = mul(UNITY_MATRIX_VP, float4(vertex.xyz, 1.0)); return o; }
             float4 frag(v2f i) : SV_Target
             {
                 float3 n = normalize(i.d); float y = n.y * 0.5 + 0.5;

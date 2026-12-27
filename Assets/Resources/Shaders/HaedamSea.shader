@@ -18,7 +18,8 @@ Shader "Haedam/Sea"
 
             v2f vert(float4 vertex : POSITION)
             {
-                v2f o; float3 w = mul(unity_ObjectToWorld, float4(vertex.xyz, 1.0)).xyz, r = Flip(w), cam = Flip(_WorldSpaceCameraPos);
+                // 물체의 위치값은 쓰지 않는다. 웹에서는 셰이더가 바뀌는 순간 앞 물체의 위치가 그대로 남는 일이 있다. 바다는 늘 카메라를 따라다닌다
+                v2f o; float3 w = vertex.xyz + float3(_WorldSpaceCameraPos.x, 0.0, _WorldSpaceCameraPos.z), r = Flip(w), cam = Flip(_WorldSpaceCameraPos);
                 float h = 0.0, ds = distance(cam.xz, r.xz); float2 g = 0.0;
                 WavesBig(r.xz, ds, h, g);
                 w.y += h * _HAmp; o.vh = h; o.wp = Flip(w);
