@@ -5,7 +5,9 @@ using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+#if !UNITY_WEBGL
 using UnityEngine.Rendering.Universal;
+#endif
 using UnityEngine.SceneManagement;
 
 namespace Haedamho.EditorTools
@@ -67,6 +69,7 @@ namespace Haedamho.EditorTools
 
         static void SetupUrp()
         {
+#if !UNITY_WEBGL
             var a = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(UrpPath);
             if (a == null)
             {
@@ -76,6 +79,7 @@ namespace Haedamho.EditorTools
             a.msaaSampleCount = 4; a.supportsHDR = false; a.supportsCameraDepthTexture = false; a.supportsCameraOpaqueTexture = false;
             EditorUtility.SetDirty(a);
             GraphicsSettings.defaultRenderPipeline = a;
+#endif
         }
 
         // 게임을 스스로 진행하면서 화면, 오류, 속도를 Check 폴더에 저장한다

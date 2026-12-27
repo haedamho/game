@@ -55,6 +55,8 @@ function next() {
     running++; pack(name).catch(() => { setTimeout(() => { queue.push(name); next() }, 4000) }).finally(() => { running--; next() })
   }
 }
+// 바다에서만 쓰는 모델은 한 꾸러미로 온다
+const SEA = ['man', 'rod', 'bob', 'isl', 'gate', 'rock0', 'rock1', 'rock2', 'rock3', 'fish02']
 const FISH = Array.from({ length: 65 }, (_, i) => 'fish' + String(i).padStart(2, '0')).filter((n) => n !== 'fish02')
 
 // Unity가 받으려는 두 파일은 줄여서 올렸다. 미리 받아 풀어서 건네준다
@@ -128,7 +130,7 @@ window.Haedam = {
   save,
   size: (name) => files.get(name)?.length ?? -1,
   read(name) { const b = files.get(name); files.delete(name); return b },   // 게임이 따로 들고 있으므로 여기서는 비운다
-  want(name) { if (state.has(name)) return; const i = queue.indexOf(name); if (i >= 0) queue.splice(i, 1); queue.unshift(name); next() },
+  want(name) { name = SEA.includes(name) ? 'sea' : name; if (state.has(name)) return; const i = queue.indexOf(name); if (i >= 0) queue.splice(i, 1); queue.unshift(name); next() },
   sound(name, vol) { try { pogl.audio.play(name, { volume: Math.min(1, vol) }) } catch {} },
   loop(name, vol, pitch) { let l = loops.get(name); if (!l) loops.set(name, (l = { h: null })); l.vol = vol; l.pitch = pitch; steer(name, l) },
   feel(kind) { try { pogl.kit.haptic(FEEL[kind] || 'light') } catch {} },
@@ -163,7 +165,7 @@ async function boot() {
   pogl.performance.onLifecycle(({ active }) => send('OnLife', active ? '1' : '0'))
   step = 'game'; await shown; await frame(); await frame(); await frame()
   pogl.performance.reportPlayable()
-  queue.push('tank', ...FISH); next()
+  queue.push('sea', 'pose', 'tank', ...FISH); next()
 }
 boot().catch((e) => {
   const why = String(e?.message || e); console.warn('해담호: 시작하지 못했어요', step, why)

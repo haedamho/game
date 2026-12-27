@@ -33,9 +33,9 @@ def items(models,most):
     for t,c in tx.items():d[t]=pic(t,c,2048 if t=='t_b085fd194b' else most)
     return d
 allm=[os.path.basename(f)[:-6] for f in glob.glob(HM+'*.bytes')]
-fish=sorted(m for m in allm if m.startswith('fish'));first=sorted(m for m in allm if not m.startswith('fish') and m!='tank')+['fish02']
+fish=sorted(m for m in allm if m.startswith('fish'));sea=['man','rod','bob','isl','gate','rock0','rock1','rock2','rock3','fish02'];pose=sorted(m for m in allm if m.endswith('_pose'));first=sorted(m for m in allm if not m.startswith('fish') and m!='tank' and m not in sea+pose)
 d=items(first,1024);d['thumbs']=pic('thumbs',1,2048);d['baits']=pic('baits',1,2048);print('first',write('first',d))
-print('tank',write('tank',items(['tank'],1024)))
+print('pose',write('pose',items(pose,0)));print('sea',write('sea',items(sea,512)));print('tank',write('tank',items(['tank'],1024)))
 n=0
 for f in fish:
     if f!='fish02':n+=write(f,items([f],512))
@@ -46,7 +46,7 @@ loops={'sea','under','fire','storm','engine','reel'};music={'music','seasong'};r
 label={'anchor':'닻','bite':'입질','cast':'던지기','catch':'잡았을 때','catch2':'귀한 물고기','close':'닫기','coin':'동전','coins':'동전 여러 개','crash':'암초에 부딪힘','drop':'강화 하락','engine':'배 엔진','fail':'강화 실패','fire':'대장간 불','good':'강화 성공','great':'강화 대성공','gull1':'갈매기 1','gull2':'갈매기 2','gust':'돌풍','hammer':'망치','level':'레벨 오름','lose':'놓침','music':'마을 음악','open':'열기','plop':'퐁당','pop':'뽁','quest':'의뢰 완료','reel':'릴 감기','repair':'수리','sea':'파도','seasong':'바다 음악','sink':'침몰','snap':'줄 끊어짐','splash':'물 튀김','stamp':'도감 도장','storm':'폭풍','tap':'누르기','under':'물속','warp':'항구 도착','wave':'큰 파도','wood':'나무 두드림'}
 for f in sorted(glob.glob(HS+'*.*')):
     n=os.path.basename(f)[:-4];ext='wav' if n in loops else 'mp3';o=OUT+'assets/'+n+'.'+ext
-    subprocess.run(['ffmpeg','-v','error','-y','-i',f]+(['-ac','1','-ar','24000','-c:a','pcm_s16le'] if ext=='wav' else ['-c:a','libmp3lame','-b:a','112k' if n in music else '80k'])+[o],check=True);tot+=os.path.getsize(o)
+    subprocess.run(['ffmpeg','-v','error','-y','-i',f]+(['-ac','1','-ar','24000','-c:a','pcm_s16le'] if ext=='wav' else ['-c:a','libmp3lame','-b:a','80k'])+[o],check=True);tot+=os.path.getsize(o)
     rows.append({'kind':'audio','id':n,'label':label[n],'role':'music' if n in music else 'ambience' if n in loops else 'sfx','prompt':'Fishing game sound: '+n,'url':'assets/'+n+'.'+ext})
 print('sound',tot)
 json.dump({'version':1,'assets':rows,'palette':[],'tune':[],'objects':[]},open(OUT+'pogl.manifest.json','w'),ensure_ascii=False,indent=1)

@@ -76,7 +76,7 @@ namespace Haedamho
             Action swap = delegate { picked = true; lowPick = !lowPick; Prefs.Set("low", lowPick ? 1 : 0); Prefs.Save(); };
 
             ui = new GameObject("마을 글자").AddComponent<TownUi>(); ui.transform.SetParent(transform, false); ui.Build(rules, town);
-            ui.save = Save; ui.depart = delegate { ui.Fade(ToSea); }; ui.go = GoPlace; ui.quality = swap; ui.qualityName = delegate { return (lowPick ? "가볍게" : "높게") + (power.Hot && !lowPick ? " 뜨거워서 낮춤" : " 초당 " + Mathf.RoundToInt(fps) + "장"); };
+            ui.save = Save; ui.depart = delegate { if (!Web.Has("man")) { Web.Want("man"); ui.Toast("바다를 불러오고 있어요. 잠시 뒤에 다시 눌러 주세요", 2.6f); return; } ui.Fade(ToSea); }; ui.go = GoPlace; ui.quality = swap; ui.qualityName = delegate { return (lowPick ? "가볍게" : "높게") + (power.Hot && !lowPick ? " 뜨거워서 낮춤" : " 초당 " + Mathf.RoundToInt(fps) + "장"); };
             tutor = new GameObject("튜토리얼 글자").AddComponent<Tutorial>(); tutor.transform.SetParent(transform, false); tutor.inTown = delegate { return inTown; }; tutor.busy = delegate { return ui.Fading || ended && !inTown; }; tutor.save = Save; tutor.Build(rules, sim, ui);
             tutor.leaveSea = delegate { ended = true; ui.Fade(delegate { rules.s.dur = sim.dur; rules.Resume(); ToTown("튜토리얼을 건너뛰었어요"); }); }; ui.onSell = tutor.Sold; ui.onPut = tutor.PutIn; ui.onForge = tutor.Forged;
             Ads.player = null; Ads.ready = null; if (Application.isEditor) TestAd.Use(transform); else PhoneAds.Use(transform);

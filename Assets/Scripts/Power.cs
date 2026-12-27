@@ -1,7 +1,9 @@
 // 발열과 배터리: 그리는 크기와 초당 장수를 정하고, 휴대폰이 뜨거우면 잠시 가볍게 낮춘다.
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
+#if !UNITY_WEBGL
+using UnityEngine.Rendering.Universal; // 웹용은 받는 양을 줄이려고 URP 없이 만든다
+#endif
 #if UNITY_IOS && !UNITY_EDITOR
 using System.Runtime.InteropServices;
 #endif
@@ -11,7 +13,10 @@ namespace Haedamho
     public class Power
     {
         const float Every = 5;
-        int rate; float scale, wait; UniversalRenderPipelineAsset urp;
+        int rate; float scale, wait;
+#if !UNITY_WEBGL
+        UniversalRenderPipelineAsset urp;
+#endif
         /// 휴대폰이 뜨거워서 낮춰 둔 상태
         public bool Hot { get; private set; }
         public int Rate { get { return rate; } }
@@ -32,13 +37,22 @@ namespace Haedamho
         {
             int r = RateFor(low, calm); if (r != rate) { rate = r; if (Web.On) { Application.targetFrameRate = -1; OnDemandRendering.renderFrameInterval = r < 60 ? 2 : 1; } else Application.targetFrameRate = r; } // 웹은 화면 주기에 맞추고, 30장일 때는 한 번씩 건너뛰어 그린다
             float k = ScaleFor(low, Screen.width, Screen.height); if (Mathf.Abs(k - scale) < .001f) return;
-            scale = k; if (urp == null) urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; if (urp != null) urp.renderScale = k;
+            scale = k;
+#if !UNITY_WEBGL
+            if (urp == null) urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; if (urp != null) urp.renderScale = k;
+#endif
         }
 
         public void Tick(float dt) { wait -= dt; if (wait > 0) return; wait = Every; Hot = HotNext(Hot, Heat()); }
 
         /// PC에서 재생을 멈추면 설정 파일을 원래대로 돌려놓는다
-        public void Restore() { if (urp != null) urp.renderScale = 1; scale = 0; }
+        public void Restore()
+        {
+#if !UNITY_WEBGL
+            if (urp != null) urp.renderScale = 1;
+#endif
+            scale = 0;
+        }
 
 #if UNITY_IOS && !UNITY_EDITOR
         [DllImport("__Internal")] static extern int HaedamHeat();

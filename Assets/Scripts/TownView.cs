@@ -13,8 +13,8 @@ namespace Haedamho
         public Transform t;
         public string role;
         readonly Mesh mesh, toolMesh;
-        readonly Vector3[][] P, N, TP, TN;
-        readonly Vector3[] p, n, tp, tn;
+        Vector3[][] P, N, TP, TN;
+        Vector3[] p, n, tp, tn; float look;
         readonly GameObject tool;
         readonly float yaw;
         int pose; float until, rate = 8; bool moving;
@@ -23,9 +23,14 @@ namespace Haedamho
         {
             this.role = role; this.yaw = yaw; var go = Models.Make("npc_" + role, parent, false, true); t = go.transform; t.localPosition = pos; t.localRotation = Quaternion.Euler(0, -yaw * Mathf.Rad2Deg, 0);
             Light(go, sun, lamp); var f = go.GetComponent<MeshFilter>(); if (f == null) return; mesh = f.sharedMesh;
-            if (Models.Poses("npc_" + role, out P, out N)) { p = (Vector3[])P[0].Clone(); n = (Vector3[])N[0].Clone(); mesh.MarkDynamic(); mesh.bounds = new Bounds(new Vector3(0, 1, 0), new Vector3(3, 4, 3)); }
-            if (!withTool) return; tool = Models.Make("npc_" + role + "_tool", t, false, true); Light(tool, sun, lamp); var tf = tool.GetComponent<MeshFilter>(); if (tf == null) return; toolMesh = tf.sharedMesh;
-            if (Models.Poses("npc_" + role + "_tool", out TP, out TN)) { tp = (Vector3[])TP[0].Clone(); tn = (Vector3[])TN[0].Clone(); toolMesh.bounds = mesh.bounds; } tool.SetActive(false);
+            if (withTool) { tool = Models.Make("npc_" + role + "_tool", t, false, true); Light(tool, sun, lamp); var tf = tool.GetComponent<MeshFilter>(); if (tf != null) toolMesh = tf.sharedMesh; tool.SetActive(false); }
+            Bind();
+        }
+        /// 자세를 읽어 붙인다. 웹에서는 게임이 켜진 뒤에 받으므로 다 받으면 그때 붙인다
+        void Bind()
+        {
+            if (!Models.Poses("npc_" + role, out P, out N)) return; p = (Vector3[])P[0].Clone(); n = (Vector3[])N[0].Clone(); mesh.MarkDynamic(); mesh.bounds = new Bounds(new Vector3(0, 1, 0), new Vector3(3, 4, 3));
+            if (toolMesh != null && Models.Poses("npc_" + role + "_tool", out TP, out TN)) { tp = (Vector3[])TP[0].Clone(); tn = (Vector3[])TN[0].Clone(); toolMesh.bounds = mesh.bounds; }
         }
 
         // 가게 안 사람은 등불이 가까워 얼굴이 하얗게 날아가므로 햇빛과 등불을 줄여 받는다
@@ -39,6 +44,7 @@ namespace Haedamho
         {
             if (until > 0) { until -= dt; if (until <= 0) { pose = 0; rate = 5; moving = true; } }
             t.localRotation = Quaternion.Euler(0, -yaw * Mathf.Rad2Deg + Mathf.Sin(time * .7f + yaw * 5) * 1.6f, Mathf.Sin(time * .9f + yaw * 3) * .35f);
+            if (Web.On && P == null && mesh != null) { look -= dt; if (look <= 0) { look = .5f; Bind(); } }
             if (p == null || !moving) return;
             float k = 1 - Mathf.Exp(-dt * rate), far = Blend(p, n, P[pose], N[pose], k); mesh.vertices = p; mesh.normals = n;
             if (tp != null) { Blend(tp, tn, TP[pose], TN[pose], k); toolMesh.vertices = tp; toolMesh.normals = tn; }
