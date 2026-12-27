@@ -86,9 +86,9 @@ namespace Haedamho
                 {
                     case Sim.Mode.Fly: Sfx.Play("cast", .9f); break;
                     case Sim.Mode.Wait: Sfx.Play("plop", .8f); break;
-                    case Sim.Mode.Bite: Sfx.Play("bite", .9f); break;
-                    case Sim.Mode.Pull: Sfx.Play("splash", .55f); break;
-                    case Sim.Mode.Caught: Sfx.Play(s.current != null && s.current.S.grade >= 4 ? "catch2" : "catch", .8f); break;
+                    case Sim.Mode.Bite: Sfx.Play("bite", .9f); Buzz.Play(Feel.Bite); break;
+                    case Sim.Mode.Pull: Sfx.Play("splash", .55f); Buzz.Play(Feel.Hook); break;
+                    case Sim.Mode.Caught: Sfx.Play(s.current != null && s.current.S.grade >= 4 ? "catch2" : "catch", .8f); Buzz.Play(s.current != null && s.current.S.grade >= 4 ? Feel.Rare : Feel.Catch); break;
                     case Sim.Mode.Over: Sfx.Play("sink", 1); break;
                     case Sim.Mode.Arrive: Sfx.Play("warp", .8f); break;
                     case Sim.Mode.Sail: if (mode == Sim.Mode.Pull || mode == Sim.Mode.Bite || mode == Sim.Mode.Wait) Sfx.Play(s.msg.Contains("끊어") ? "snap" : "lose", .7f); break;

@@ -356,15 +356,17 @@ namespace Haedamho
             var r = Inner(setG, "설정", delegate { setG.SetActive(false); }); string[] lv = { "", "작게", "보통", "크게" };
             for (int j = 0; j < 2; j++)
             {
-                bool mus = j == 1, on = mus ? Sfx.MusicOn : Sfx.EffectOn; int now = mus ? Sfx.MusicLevel : Sfx.EffectLevel; var c = Panel(mus ? "배경음악" : "효과음", r, new Vector2(.5f, 1), 0, -72 - j * 134, 358, 124, Color.white, 16);
+                bool mus = j == 1, on = mus ? Sfx.MusicOn : Sfx.EffectOn; int now = mus ? Sfx.MusicLevel : Sfx.EffectLevel; var c = Panel(mus ? "배경음악" : "효과음", r, new Vector2(.5f, 1), 0, -64 - j * 132, 358, 124, Color.white, 16);
                 T(c, mus ? "배경음악" : "효과음", 17, Ink, 16, 10, 200, 26); T(c, mus ? "마을과 바다에서 흘러요" : "바다, 배, 낚시, 단추 소리", 12, Sub, 16, 36, 220, 20);
                 Switch(c, on, delegate { if (mus) Sfx.MusicOn = !on; else Sfx.EffectOn = !on; if (!mus && !on) Sfx.Play("coin", .8f); DrawSet(); });
                 for (int i = 1; i < 4; i++) { int k = i; bool me = on && now == i; B(c, lv[i], 12 + (i - 1) * 113, 68, 108, 44, me ? Ink : Soft, me ? Color.white : on ? Ink : OffInk, 14, delegate { if (mus) { Sfx.MusicLevel = k; Sfx.MusicOn = true; } else { Sfx.EffectLevel = k; Sfx.EffectOn = true; Sfx.Play("coin", .8f); } DrawSet(); }); }
             }
-            var v = Panel("화질", r, new Vector2(.5f, 1), 0, -340, 358, 124, Color.white, 16); string q = qualityName != null ? qualityName() : ""; int cut = q.IndexOf(' ');
+            var z = Panel("진동", r, new Vector2(.5f, 1), 0, -328, 358, 62, Color.white, 16); T(z, "진동", 17, Ink, 16, 8, 200, 26); T(z, "입질, 잡았을 때, 강화 결과", 12, Sub, 16, 34, 220, 20);
+            Switch(z, Buzz.On, delegate { Buzz.On = !Buzz.On; Buzz.Play(Feel.Good); DrawSet(); });
+            var v = Panel("화질", r, new Vector2(.5f, 1), 0, -398, 358, 124, Color.white, 16); string q = qualityName != null ? qualityName() : ""; int cut = q.IndexOf(' ');
             T(v, "화질", 17, Ink, 16, 10, 100, 26); T(v, "느리거나 뜨거우면 가볍게로 바꿔 보세요", 12, Sub, 16, 36, 220, 20); T(v, cut > 0 ? "지금 " + q.Substring(cut + 1) : "", 12, Sub, 222, 14, 120, 20, TextAnchor.MiddleRight);
             for (int i = 0; i < 2; i++) { bool lo = i == 1, on = q.StartsWith("가볍게") == lo; B(v, lo ? "가볍게" : "높게", 12 + i * 169, 68, 165, 44, on ? Ink : Soft, on ? Color.white : Ink, 14, delegate { if (!on && quality != null) quality(); DrawSet(); }); }
-            if (cloud != null) DrawAccount(r); if (cloud == null || !cloud.In) T(r, "로그인하지 않고 앱을 지우면 기록이 사라질 수 있어요.", 12, Sub, 20, 606, 350, 20);
+            if (cloud != null) DrawAccount(r); if (cloud == null || !cloud.In) T(r, "로그인하지 않고 앱을 지우면 기록이 사라질 수 있어요.", 12, Sub, 20, 660, 350, 20);
         }
         // ---------- 로그인과 기록 보관 ----------
         public Cloud cloud;
@@ -375,7 +377,7 @@ namespace Haedamho
         }
         void DrawAccount(RectTransform r)
         {
-            var c = Panel("기록 보관", r, new Vector2(.5f, 1), 0, -474, 358, 124, Color.white, 16); bool here = root.gameObject.activeSelf, g0 = cloud.canLogin("google"), a0 = cloud.canLogin("apple");
+            var c = Panel("기록 보관", r, new Vector2(.5f, 1), 0, -530, 358, 124, Color.white, 16); bool here = root.gameObject.activeSelf, g0 = cloud.canLogin("google"), a0 = cloud.canLogin("apple");
             if (cloud.In)
             {
                 T(c, ByName(cloud.By) + "로 로그인했어요", 17, Ink, 16, 10, 320, 26); T(c, cloud.Busy ? "잠시만 기다려 주세요" : cloud.Clash != null ? "기록을 골라 주세요" : Ago(cloud.SavedAt), 12, Sub, 16, 36, 320, 20); if (cloud.Busy) return;

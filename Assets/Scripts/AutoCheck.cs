@@ -120,7 +120,7 @@ namespace Haedamho
                 Line("PC 속도(화질 " + (l ? "가볍게" : "높게") + "): 초당 " + ((Time.frameCount - f0) / (Time.realtimeSinceStartup - t0)).ToString("0") + "장");
             }
             GameMain.Me.View.Low = low; Application.targetFrameRate = GameMain.Me.Heat.Rate; GameMain.Me.hold = false;
-            var sb = new StringBuilder("난 소리:"); foreach (var e in Sfx.Played) sb.Append(" " + e.Key + "x" + e.Value); Line(sb.ToString()); Line("없는 소리 파일: " + (Sfx.Missing.Count == 0 ? "없음" : string.Join(", ", Sfx.Missing.ToArray())));
+            var sb = new StringBuilder("난 소리:"); foreach (var e in Sfx.Played) sb.Append(" " + e.Key + "x" + e.Value); Line(sb.ToString()); var vb = new StringBuilder("난 진동:"); foreach (var e in Buzz.Played) vb.Append(" " + e.Key + "x" + e.Value); Line(vb.ToString()); Line("없는 소리 파일: " + (Sfx.Missing.Count == 0 ? "없음" : string.Join(", ", Sfx.Missing.ToArray())));
             Line(""); Line("오류와 경고 " + logs.Count + "종류"); foreach (var e in logs) Line("- " + e.Value + "번 " + e.Key);
             File.WriteAllText(Dir + "report.txt", report.ToString(), Encoding.UTF8); File.WriteAllText(Dir + "done.txt", "끝");
             Debug.Log("해담호: 자동 점검을 마쳤어요."); UnityEditor.EditorApplication.isPlaying = false;

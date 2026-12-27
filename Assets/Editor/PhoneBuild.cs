@@ -65,7 +65,11 @@ namespace Haedamho.EditorTools
             string k = Path.Combine(path, "proguard-unity.txt"); if (File.Exists(k) && !File.ReadAllText(k).Contains("com.ohsang.play.haedamho")) File.AppendAllText(k, "\n-keep class com.ohsang.play.haedamho.** { *; }\n-keep class com.google.android.libraries.identity.googleid.** { *; }\n-keep class androidx.credentials.playservices.** { *; }\n");
             // 광고 ID 자리에는 구글 시험용 값을 넣는다. 스토어용은 서명할 때 같은 길이의 진짜 값으로 바꾼다
             string mf = Path.Combine(path, "src", "main", "AndroidManifest.xml"); var x = new System.Xml.XmlDocument(); x.Load(mf); var app = (System.Xml.XmlElement)x.SelectSingleNode("/manifest/application");
-            Meta(x, app, "com.google.android.gms.ads.APPLICATION_ID", TestApp); Meta(x, app, "com.ohsang.play.haedamho.REWARD_AD", TestAd); x.Save(mf);
+            Meta(x, app, "com.google.android.gms.ads.APPLICATION_ID", TestApp); Meta(x, app, "com.ohsang.play.haedamho.REWARD_AD", TestAd);
+            // 진동을 쓰려면 매니페스트에 적어야 한다. 사람에게 묻는 창은 뜨지 않는다
+            const string Vib = "android.permission.VIBRATE"; bool has = false; foreach (System.Xml.XmlElement e in x.GetElementsByTagName("uses-permission")) has |= e.GetAttribute("name", Ns) == Vib;
+            if (!has) { var e = x.CreateElement("uses-permission"); e.SetAttribute("name", Ns, Vib); x.DocumentElement.InsertBefore(e, app); }
+            x.Save(mf);
         }
         static void Meta(System.Xml.XmlDocument x, System.Xml.XmlElement app, string key, string value)
         {

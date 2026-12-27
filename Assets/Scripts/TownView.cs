@@ -213,7 +213,7 @@ namespace Haedamho
             }
             if (o < End && x >= End)
             {
-                bool good = fo.r == Forge.Great || fo.r == Forge.Good; Sfx.Play(fo.r == Forge.Great ? "great" : good ? "good" : fo.r == Forge.Drop ? "drop" : "fail", .9f); n.Do(good ? 4 : 5, fo.r == Forge.Great ? 3 : 2.4f); n.Tool(false); if (good) flash = fo.r == Forge.Great ? 2.4f : 1.6f;
+                bool good = fo.r == Forge.Great || fo.r == Forge.Good; Sfx.Play(fo.r == Forge.Great ? "great" : good ? "good" : fo.r == Forge.Drop ? "drop" : "fail", .9f); Buzz.Play(fo.r == Forge.Great ? Feel.Great : good ? Feel.Good : fo.r == Forge.Drop ? Feel.Drop : Feel.Fail); n.Do(good ? 4 : 5, fo.r == Forge.Great ? 3 : 2.4f); n.Tool(false); if (good) flash = fo.r == Forge.Great ? 2.4f : 1.6f;
                 if (fo.r == Forge.Great) Burst(60, 2.2f, 3.2f, 1.5f, .06f, new Color(1, .8f, .3f)); else if (good) Burst(34, 1.3f, 2.2f, 1.1f, .045f, new Color(1, .85f, .55f)); else Burst(6, .7f, .6f, .4f, .03f, new Color(.6f, .2f, .05f));
                 if (fo.done != null) fo.done();
             }
