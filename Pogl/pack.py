@@ -4,6 +4,9 @@ from PIL import Image
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from shuffle import segs,fwd
 HM='/home/claude/assets/Resources/HM/';HS='/home/claude/assets/Resources/HS/';OUT='/home/claude/pogl/site/'
 os.makedirs(OUT+'pack',exist_ok=True);os.makedirs(OUT+'assets',exist_ok=True)
+# 면을 줄인 모델(simp.mjs)이 있으면 그것을 쓴다
+LESS='/home/claude/pogl/simp/out/'
+def src(m): return (LESS if os.path.exists(LESS+m+'.bytes') and '--full' not in sys.argv else HM)+m+'.bytes'
 def textures(f):
     b=open(f,'rb').read();o=4;parts=struct.unpack_from('<i',b,o)[0];o+=4;two=b[3]==ord('2');r={}
     for k in range(parts):
@@ -27,9 +30,9 @@ def write(name,items):
 def items(models,most):
     d={};tx={}
     for m in models:
-        d[m]=open(HM+m+'.bytes','rb').read()
+        d[m]=open(src(m),'rb').read()
         if '_pose' not in m:
-            for t,c in textures(HM+m+'.bytes').items():tx[t]=tx.get(t,0)|c
+            for t,c in textures(src(m)).items():tx[t]=tx.get(t,0)|c
     for t,c in tx.items():d[t]=pic(t,c,2048 if t=='t_b085fd194b' else most)
     return d
 allm=[os.path.basename(f)[:-6] for f in glob.glob(HM+'*.bytes')]
