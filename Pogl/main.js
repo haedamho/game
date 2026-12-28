@@ -142,6 +142,13 @@ window.Haedam = {
 // ---------- 시작 ----------
 const script = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.append(s) })
 const frame = () => new Promise((f) => requestAnimationFrame(f))
+// 고해상도 PC에서 너무 크게 그리지 않는다. 휴대폰은 포글이 정한 크기가 이보다 작아서 그대로 쓴다
+const MOST = 850000
+function paint(w, h) {
+  const k = Math.min(1, Math.sqrt(MOST / (w * h || 1))); w = Math.round(w * k); h = Math.round(h * k)
+  if (canvas.width !== w) canvas.width = w
+  if (canvas.height !== h) canvas.height = h
+}
 function shape() {
   const w = innerWidth, h = innerHeight
   canvas.style.width = w > h * RATIO ? Math.round(h * RATIO) + 'px' : '100%'
@@ -150,7 +157,7 @@ let step = 'start'
 async function boot() {
   addEventListener('resize', shape); shape()
   const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.5 : 2)
-  canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d)
+  paint(r.width * d, r.height * d)
   step = 'ready'; await pogl.ready
   step = 'files'; await Promise.all([loadSave(), shop(), pack('first'), script('unity/haedamho.loader.js')])
   step = 'unity'
@@ -161,7 +168,7 @@ async function boot() {
     showBanner: (msg, type) => console.warn('해담호: ' + type + ' ' + msg),
   }, () => {})
   step = 'surface'
-  pogl.performance.registerSurface(canvas, { kind: 'webgl2', primary: true, resize: (s) => { if (canvas.width !== s.pixelWidth) canvas.width = s.pixelWidth; if (canvas.height !== s.pixelHeight) canvas.height = s.pixelHeight } })
+  pogl.performance.registerSurface(canvas, { kind: 'webgl2', primary: true, resize: (s) => paint(s.pixelWidth, s.pixelHeight) })
   pogl.performance.onLifecycle(({ active }) => send('OnLife', active ? '1' : '0'))
   step = 'game'; await shown; await frame(); await frame(); await frame()
   pogl.performance.reportPlayable()
