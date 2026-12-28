@@ -3,8 +3,8 @@ import fs from 'fs'
 import { MeshoptSimplifier as S } from 'meshoptimizer'
 await S.ready
 const HM = '/home/claude/assets/Resources/HM/', OUT = '/home/claude/pogl/simp/out/'; fs.mkdirSync(OUT, { recursive: true })
-const plan = JSON.parse(process.argv[2])   // { 모델: [남길 비율, 허용 오차] }
-for (const [name, [ratio, err, all]] of Object.entries(plan)) {
+const plan = JSON.parse(process.argv[2])   // { 모델: [남길 비율, 허용 오차, 점 모두 두기, 그대로 둘 조각 번호들] }
+for (const [name, [ratio, err, all, whole]] of Object.entries(plan)) {
   const b = fs.readFileSync(HM + name + '.bytes'), two = b[3] === 50, out = [b.subarray(0, 8)]; let o = 8, T = 0, U = 0
   const ST = [6, 3, 8, 4, ...(two ? [4] : [2])]
   for (let k = 0, parts = b.readInt32LE(4); k < parts; k++) {
@@ -18,7 +18,7 @@ for (const [name, [ratio, err, all]] of Object.entries(plan)) {
       for (let j = 0; j < 2; j++) att[i * 8 + 3 + j] = tl ? at[2].readFloatLE(i * 8 + j * 4) : 0
       for (let j = 0; j < 3; j++) att[i * 8 + 5 + j] = at[3][i * 4 + j] / 255
     }
-    const [r, e] = S.simplifyWithAttributes(idx, pos, 3, att, 8, [.35, .35, .35, .6, .6, .5, .5, .5], null, Math.floor(ni / 3 * ratio) * 3, err, ['ErrorAbsolute'])
+    const [r] = whole?.includes(k) ? [idx] : S.simplifyWithAttributes(idx, pos, 3, att, 8, [.35, .35, .35, .6, .6, .5, .5, .5], null, Math.floor(ni / 3 * ratio) * 3, err, ['ErrorAbsolute'])
     const map = new Int32Array(nv).fill(-1); let m = 0; const keep = []
     if (all) for (let i = 0; i < nv; i++) { map[i] = m++; keep.push(i) }   // 자세 파일과 점 차례가 맞아야 하는 사람은 점을 모두 둔다
     for (const i of r) if (map[i] < 0) { map[i] = m++; keep.push(i) }

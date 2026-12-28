@@ -79,6 +79,7 @@ namespace Haedamho
         readonly Dictionary<string, float> glow = new Dictionary<string, float>();
         readonly Dictionary<string, Npc> npc = new Dictionary<string, Npc>();
         readonly List<Npc> all = new List<Npc>();
+        Mesh[] gulls;
         readonly List<Transform> fires = new List<Transform>(), smokes = new List<Transform>(), birds = new List<Transform>(), swim = new List<Transform>(), bubbles = new List<Transform>();
         readonly List<Fish> swimFish = new List<Fish>();
         readonly List<Material> smokeM = new List<Material>();
@@ -112,7 +113,7 @@ namespace Haedamho
 
             var quad = Quad(); for (int i = 0; i < Fire.GetLength(0); i++) { var m = Fx(5); m.SetFloat("_K", i * .37f); var q = Obj("불꽃", quad, m, root); q.position = U(Fire[i, 0], Fire[i, 1], Fire[i, 2]); fires.Add(q); }
             for (int i = 0; i < 8; i++) { var m = Fx(4); smokeM.Add(m); smokes.Add(Obj("연기", quad, m, root)); }
-            var bm = new Material(Resources.Load<Shader>("Shaders/HaedamFx")); bm.SetFloat("_Kind", 0); bm.SetColor("_Color", new Color(.96f, .96f, .94f, 1)); var bird = Bird(); for (int i = 0; i < 6; i++) birds.Add(Obj("갈매기", bird, bm, root));
+            gulls = Gulls(); for (int i = 0; i < 6; i++) birds.Add(Models.Make("bird", root).transform);
             sparkMesh = Quads(SparkMax); sparkMat = Fx(6); sparkMat.SetColor("_Color", new Color(1, .62f, .2f)); sparkT = Obj("불똥", sparkMesh, sparkMat, root);
 
             Lamp(0, -3.58f, 3.3f, -3.92f, 6.5f, 0xffc27a, 20, 1.6f); Lamp(1, -3.1f, 3.2f, -1.72f, 3.6f, 0xffd7a6, 7.5f, 1.5f); Lamp(2, 2.99f, 2.4f, -5.61f, 7, 0xff8a3c, 26, 1.5f); Lamp(3, 4.11f, 3.2f, -3.36f, 6, 0xffd9ac, 13, 1.5f);
@@ -182,7 +183,14 @@ namespace Haedamho
             Vector3 cw = cam.transform.position;
             for (int i = 0; i < fires.Count; i++) { float q = .8f + .25f * Mathf.Sin(t * (7 + i * .9f) + i * 2) + .12f * Mathf.Sin(t * 17 + i); var f = fires[i]; f.localScale = new Vector3(Fire[i, 3] * 1.5f, Fire[i, 4] * q * 1.25f, 1); f.position = U(Fire[i, 0], Fire[i, 1] + f.localScale.y * .5f - .05f, Fire[i, 2]); Face(f, cw, true); }
             for (int i = 0; i < smokes.Count; i++) { float u = Mathf.Repeat(t * .16f + i / 8f, 1); var s = smokes[i]; s.position = U(5.15f + u * 1.3f + Mathf.Sin(t + i) * .1f, 7 + u * 3.4f, -5.9f); s.localScale = Vector3.one * (.5f + u * 2); smokeM[i].SetFloat("_K", (1 - u) * .45f); Face(s, cw, false); }
-            for (int i = 0; i < birds.Count; i++) { float a = t * .22f + i * 1.7f, R = 7 + i * 2.2f, fl = .55f + .45f * Mathf.Sin(t * 6 + i); var b = birds[i]; b.position = U(Mathf.Cos(a) * R, 10 + i * .9f + Mathf.Sin(t * .7f + i), -8 + Mathf.Sin(a) * R * .6f); b.rotation = Quaternion.Euler(0, a * Mathf.Rad2Deg, 0); b.localScale = new Vector3(1, fl, 1); }
+            // 갈매기: 몇 번 날갯짓하고 잠깐 날개를 편 채 미끄러진다
+            for (int i = 0; i < birds.Count; i++)
+            {
+                float a = t * .22f + i * 1.7f, R = 7 + i * 2.2f, beat = 2 * Mathf.PI * (3 + i % 3) / 6, ph = Mathf.PI + 6 * Mathf.Min(Mathf.Repeat(t + i * 1.3f, beat + 1.6f + i * .4f), beat); var b = birds[i];
+                b.position = U(Mathf.Cos(a) * R, 10 + i * .9f + Mathf.Sin(t * .7f + i), -8 + Mathf.Sin(a) * R * .6f);
+                Vector3 go = U(-Mathf.Sin(a), 0, Mathf.Cos(a) * .6f), mid = U(-Mathf.Cos(a), 0, -Mathf.Sin(a)); b.rotation = Quaternion.LookRotation(-go, Vector3.up + mid * .28f);
+                b.GetComponent<MeshFilter>().sharedMesh = gulls[(int)(ph / (2 * Mathf.PI) * gulls.Length) % gulls.Length];
+            }
             lampC[2].x = Lin(255) * 26 * (1 + .18f * Mathf.Sin(t * 11) * .5f); Shader.SetGlobalVectorArray("_HLampC", lampC);
             StepForge(dt); DrawSparks(dt);
         }
@@ -283,7 +291,23 @@ namespace Haedamho
             var g = new GameObject(n); g.transform.SetParent(p, false); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mt; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; return g.transform;
         }
         static Mesh Quad() { var m = new Mesh { name = "판" }; m.vertices = new[] { new Vector3(-.5f, -.5f, 0), new Vector3(.5f, -.5f, 0), new Vector3(.5f, .5f, 0), new Vector3(-.5f, .5f, 0) }; m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) }; m.triangles = new[] { 0, 1, 2, 0, 2, 3 }; m.RecalculateBounds(); return m; }
-        static Mesh Bird() { var m = new Mesh { name = "갈매기" }; m.vertices = new[] { new Vector3(0, 0, .28f), new Vector3(0, 0, -.22f), new Vector3(-.72f, .24f, -.06f), new Vector3(.72f, .24f, -.06f) }; m.uv = new Vector2[4]; m.triangles = new[] { 0, 1, 2, 0, 3, 1 }; m.RecalculateBounds(); return m; }
+        // 갈매기 날갯짓 한 바퀴를 미리 만들어 둔다. 점의 uv.x 가 조각 번호(0 몸, 1 2 왼 날개, 3 4 오른 날개)
+        static Mesh[] Gulls()
+        {
+            var go = Models.Make("bird", null, false, true); var src = go.GetComponent<MeshFilter>().sharedMesh; Vector3[] p = src.vertices, n = src.normals; var u = src.uv; var r = new Mesh[24];
+            for (int f = 0; f < r.Length; f++)
+            {
+                float h = f * 2 * Mathf.PI / r.Length, a = 8 + 24 * Mathf.Sin(h), c = a - 10 - 16 * Mathf.Cos(h); var P = new Vector3[p.Length]; var N = new Vector3[p.Length];
+                for (int i = 0; i < p.Length; i++)
+                {
+                    int k = Mathf.RoundToInt(u[i].x); if (k == 0) { P[i] = p[i]; N[i] = n[i]; continue; }
+                    float s = k < 3 ? 1 : -1; bool tip = k == 2 || k == 4; Quaternion A = Quaternion.Euler(0, 0, a * s), B = tip ? Quaternion.Euler(0, 0, c * s) : A;
+                    P[i] = new Vector3(.055f * s, .04f, -.05f) + (tip ? A * new Vector3(.25f * s, 0, 0) : Vector3.zero) + B * p[i]; N[i] = B * n[i];
+                }
+                var m = Instantiate(src); m.vertices = P; m.normals = N; m.RecalculateBounds(); m.UploadMeshData(true); r[f] = m;
+            }
+            Destroy(go); return r;
+        }
         static Mesh Quads(int n) { var m = new Mesh { name = "불똥" }; m.MarkDynamic(); var uv = new Vector2[n * 4]; var ix = new int[n * 6]; for (int i = 0; i < n; i++) { int k = i * 4, o = i * 6; uv[k + 1] = new Vector2(1, 0); uv[k + 2] = new Vector2(1, 1); uv[k + 3] = new Vector2(0, 1); ix[o] = k; ix[o + 1] = k + 1; ix[o + 2] = k + 2; ix[o + 3] = k; ix[o + 4] = k + 2; ix[o + 5] = k + 3; } m.vertices = new Vector3[n * 4]; m.uv = uv; m.triangles = ix; m.bounds = new Bounds(Vector3.zero, Vector3.one * 1e4f); return m; }
         static Mesh Ball(float r)
         {
