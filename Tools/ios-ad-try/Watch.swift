@@ -10,9 +10,7 @@ final class Watch: XCTestCase {
         XCTAssertTrue(say.wait(for: \.exists, toEqual: true, timeout: 20)); sleep(35); shot("1"); sleep(30); shot("2")
         for t in 0..<8 {
             if say.exists && say.isHittable { break }
-            print("HAEDAM buttons", a.buttons.allElementsBoundByIndex.prefix(8).map { "\($0.label) \($0.frame)" })
-            let b = a.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'close' OR label CONTAINS '닫기'")).firstMatch
-            if b.exists && b.isHittable { b.tap() } else { a.coordinate(withNormalizedOffset: CGVector(dx: t % 2 == 0 ? 0.93 : 0.07, dy: 0.09)).tap() }
+            a.coordinate(withNormalizedOffset: CGVector(dx: t % 2 == 0 ? 0.965 : 0.065, dy: 0.086)).tap()
             sleep(4)
         }
         shot("3"); print("HAEDAM label", say.label.replacingOccurrences(of: "\n", with: " ")); XCTAssertTrue(say.label.contains("done"))
