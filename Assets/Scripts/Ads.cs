@@ -1,6 +1,7 @@
 // 보상 광고를 여는 창구. 끝까지 봤을 때만 done(true)로 알려 준다.
-// PC에서는 시험 광고 화면이, 안드로이드에서는 구글 광고가 나온다. 아이폰은 광고 도구를 붙일 때까지 광고 단추가 보이지 않는다.
+// PC에서는 시험 광고 화면이, 휴대폰에서는 구글 광고가 나온다(안드로이드 RewardAd.java, 아이폰 HaedamAds.mm).
 using System;
+using System.Runtime.InteropServices;
 using Haedamho.Sim;
 using UnityEngine;
 using UnityEngine.UI;
@@ -43,18 +44,28 @@ namespace Haedamho
     {
         const string Name = "HaedamAds"; Action<bool?> done; bool loaded, shown; float wait;
 
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern int HaedamAdInit(string target);
+        [DllImport("__Internal")] static extern void HaedamAdShow();
+        [DllImport("__Internal")] static extern void HaedamAdCancel();
+#endif
         public static void Use(Transform parent)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             var a = new GameObject(Name).AddComponent<PhoneAds>(); a.transform.SetParent(parent, false); string unit = AppIds.Me.admobReward; // 비어 있으면 앱 설정(매니페스트)에 적힌 ID를 쓴다
             try { using (var p = new AndroidJavaClass("com.unity3d.player.UnityPlayer")) using (var act = p.GetStatic<AndroidJavaObject>("currentActivity")) using (var c = new AndroidJavaClass("com.ohsang.play.haedamho.RewardAd")) c.CallStatic("init", act, unit, Name); Ads.player = a.Open; Ads.ready = delegate { return a.loaded; }; }
             catch (Exception e) { Debug.LogWarning("해담호: 광고를 준비하지 못했어요. " + e.Message); }
+#elif UNITY_IOS && !UNITY_EDITOR
+            var a = new GameObject(Name).AddComponent<PhoneAds>(); a.transform.SetParent(parent, false);
+            if (HaedamAdInit(Name) == 1) { Ads.player = a.Open; Ads.ready = delegate { return a.loaded; }; } // 광고 도구나 ID가 없는 빌드면 단추를 보이지 않는다
 #endif
         }
         void Call(string f)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             try { using (var c = new AndroidJavaClass("com.ohsang.play.haedamho.RewardAd")) c.CallStatic(f); } catch (Exception) { End(null); }
+#elif UNITY_IOS && !UNITY_EDITOR
+            if (f == "show") HaedamAdShow(); else HaedamAdCancel();
 #endif
         }
         void Open(Action<bool?> d) { done = d; shown = false; wait = 8; Call("show"); }
