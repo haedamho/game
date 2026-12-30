@@ -113,7 +113,7 @@ namespace Haedamho
 
             var quad = Quad(); for (int i = 0; i < Fire.GetLength(0); i++) { var m = Fx(5); m.SetFloat("_K", i * .37f); var q = Obj("불꽃", quad, m, root); q.position = U(Fire[i, 0], Fire[i, 1], Fire[i, 2]); fires.Add(q); }
             for (int i = 0; i < 8; i++) { var m = Fx(4); smokeM.Add(m); smokes.Add(Obj("연기", quad, m, root)); }
-            gulls = Gulls(); for (int i = 0; i < 6; i++) birds.Add(Models.Make("bird", root).transform);
+            gulls = Gulls(); for (int i = 0; gulls != null && i < 6; i++) birds.Add(Models.Make("bird", root).transform);
             sparkMesh = Quads(SparkMax); sparkMat = Fx(6); sparkMat.SetColor("_Color", new Color(1, .62f, .2f)); sparkT = Obj("불똥", sparkMesh, sparkMat, root);
 
             Lamp(0, -3.58f, 3.3f, -3.92f, 6.5f, 0xffc27a, 20, 1.6f); Lamp(1, -3.1f, 3.2f, -1.72f, 3.6f, 0xffd7a6, 7.5f, 1.5f); Lamp(2, 2.99f, 2.4f, -5.61f, 7, 0xff8a3c, 26, 1.5f); Lamp(3, 4.11f, 3.2f, -3.36f, 6, 0xffd9ac, 13, 1.5f);
@@ -294,7 +294,7 @@ namespace Haedamho
         // 갈매기 날갯짓 한 바퀴를 미리 만들어 둔다. 점의 uv.x 가 조각 번호(0 몸, 1 2 왼 날개, 3 4 오른 날개)
         static Mesh[] Gulls()
         {
-            var go = Models.Make("bird", null, false, true); var src = go.GetComponent<MeshFilter>().sharedMesh; Vector3[] p = src.vertices, n = src.normals; var u = src.uv; var r = new Mesh[24];
+            var go = Models.Make("bird", null, false, true); var mf = go.GetComponent<MeshFilter>(); if (mf == null) { Destroy(go); return null; } var src = mf.sharedMesh; Vector3[] p = src.vertices, n = src.normals; var u = src.uv; var r = new Mesh[24];
             for (int f = 0; f < r.Length; f++)
             {
                 float h = f * 2 * Mathf.PI / r.Length, a = 8 + 24 * Mathf.Sin(h), c = a - 10 - 16 * Mathf.Cos(h); var P = new Vector3[p.Length]; var N = new Vector3[p.Length];
