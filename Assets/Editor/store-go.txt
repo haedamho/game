@@ -4,5 +4,5 @@ permissions: { contents: write }
 jobs:
   go:
     uses: haedamho/server/.github/workflows/store.yml@main
-    with: { kind: "${{ github.ref_name }}", ads: test }
+    with: { kind: "${{ github.ref_name }}", ads: "${{ github.ref_name == 'inbox-ios' && 'real' || 'test' }}" }
     secrets: inherit
