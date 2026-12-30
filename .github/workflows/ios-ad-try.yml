@@ -11,12 +11,5 @@ jobs:
       - run: |
           cd Tools/ios-ad-try; which xcodegen || brew install -q xcodegen; xcodegen -q
           D=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=[x for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]; print(d[-1]['udid'])")
-          xcodebuild -project AdTry.xcodeproj -scheme AdTry -destination "id=$D" -derivedDataPath d build > b.log 2>&1 || { grep -E 'error|warning: .*Haedam' b.log | head -20; exit 1; }
-          grep -E 'HaedamAds.mm.*warning' b.log | head || true
-          xcrun simctl boot $D || true; xcrun simctl bootstatus $D; A=$(ls -d d/Build/Products/Debug-iphonesimulator/AdTry.app); xcrun simctl install $D $A
-          mkdir s; (xcrun simctl launch --console-pty $D com.ohsang.play.adtry > app.log 2>&1 &) 
-          for i in 1 2 3 4 5 6 7 8; do sleep 10; xcrun simctl io $D screenshot s/$i.png >/dev/null 2>&1; done
-          grep -aE 'HAEDAM|해담호|Terminating' app.log; grep -aq 'OnAd shown' app.log
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: shots, path: Tools/ios-ad-try/s }
+          xcodebuild test -project AdTry.xcodeproj -scheme AdTry -destination "id=$D" -derivedDataPath d > b.log 2>&1 && R=0 || R=1
+          grep -aE 'HAEDAM|error:|SHOT|Haedam.*warning|TEST (SUCC|FAIL)' b.log | head -60; exit $R

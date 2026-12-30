@@ -8,7 +8,16 @@ targets:
     deploymentTarget: "15.0"
     sources: [main.mm, ../../Assets/Plugins/iOS/HaedamAds.mm]
     dependencies: [{ package: GoogleMobileAds }]
-    settings: { CODE_SIGNING_ALLOWED: NO, OTHER_LDFLAGS: "-ObjC", PRODUCT_BUNDLE_IDENTIFIER: com.ohsang.play.adtry, CLANG_ENABLE_OBJC_ARC: YES }
+    settings: { OTHER_LDFLAGS: "-ObjC", PRODUCT_BUNDLE_IDENTIFIER: com.ohsang.play.adtry, CLANG_ENABLE_OBJC_ARC: YES }
     info:
       path: Info.plist
       properties: { GADApplicationIdentifier: "ca-app-pub-3940256099942544~1458002511", HaedamRewardAd: "ca-app-pub-3940256099942544/1712485313", UILaunchScreen: {}, UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait] }
+  AdWatch:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Watch.swift]
+    dependencies: [{ target: AdTry }]
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: com.ohsang.play.adwatch, GENERATE_INFOPLIST_FILE: YES, TEST_TARGET_NAME: AdTry, SWIFT_VERSION: "5.0" }
+schemes:
+  AdTry: { build: { targets: { AdTry: all, AdWatch: [test] } }, test: { targets: [AdWatch] } }

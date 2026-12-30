@@ -13,7 +13,7 @@ extern "C" void UnitySendMessage(const char* o, const char* m, const char* v) {
 @implementation App
 - (BOOL)application:(UIApplication*)a didFinishLaunchingWithOptions:(NSDictionary*)o {
     self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds]; root = [UIViewController new]; root.view.backgroundColor = UIColor.systemTealColor;
-    text = [[UILabel alloc] initWithFrame:CGRectMake(20, 80, 340, 400)]; text.numberOfLines = 0; text.text = @"start"; [root.view addSubview:text]; self.window.rootViewController = root; [self.window makeKeyAndVisible];
+    text = [[UILabel alloc] initWithFrame:CGRectMake(20, 80, 340, 400)]; text.numberOfLines = 0; text.text = @"start"; text.accessibilityIdentifier = @"say"; [root.view addSubview:text]; self.window.rootViewController = root; [self.window makeKeyAndVisible];
     NSLog(@"HAEDAM init %d", HaedamAdInit("HaedamAds")); return YES;
 }
 @end
